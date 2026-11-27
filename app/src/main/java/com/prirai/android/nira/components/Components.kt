@@ -703,6 +703,13 @@ open class Components(private val applicationContext: Context) {
 
         UserJsPreferences.applyTo(applicationContext, builder)
 
+        // DEBUG-ONLY spike: run Gecko with a custom profile directory.
+        if (com.prirai.android.nira.BuildConfig.DEBUG) {
+            builder.arguments(
+                arrayOf("-profile", ProfileSpike.profileDir(applicationContext).absolutePath)
+            )
+        }
+
         val runtimeSettings = builder
             .aboutConfigEnabled(true)
             .extensionsProcessEnabled(true)

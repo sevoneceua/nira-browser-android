@@ -78,6 +78,10 @@ class BrowserApp : Application(), coil.ImageLoaderFactory {
             Facts.registerProcessor(LogFactProcessor())
         }
 
+        if (BuildConfig.DEBUG) {
+            com.prirai.android.nira.components.ProfileSpike.scheduleReport(this)
+        }
+
         // CRITICAL: Load NSS native libraries so the Rust megazord can find
         // them via dlopen(). The Rust fxaclient needs NSS for PKCE crypto.
         try {
