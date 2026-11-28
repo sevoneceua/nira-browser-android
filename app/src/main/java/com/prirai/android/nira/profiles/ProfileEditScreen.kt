@@ -1,0 +1,414 @@
+package com.prirai.android.nira.profiles
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
+import androidx.compose.material.icons.filled.Visibility
+import androidx.compose.material.icons.filled.VisibilityOff
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.SnapshotStateList
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.unit.dp
+import com.prirai.android.nira.R
+import com.prirai.android.nira.browser.profile.BrowserProfile
+import com.prirai.android.nira.proxy.ProxyEntry
+import com.prirai.android.nira.proxy.ProxyTester
+import com.prirai.android.nira.proxy.ProxyType
+import com.prirai.android.nira.proxy.SsMethod
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.util.UUID
+
+internal data class ProxyDraft(
+    val id: String = UUID.randomUUID().toString(),
+    val type: ProxyType = ProxyType.SOCKS5,
+    val host: String = "",
+    val port: String = "",
+    val username: String = "",
+    val password: String = "",
+    val method: String = SsMethod.AES_256_GCM.wire,
+) {
+    fun toEntry() = ProxyEntry(
+        id = id,
+        type = type,
+        host = host.trim(),
+        port = port.trim().toIntOrNull() ?: 0,
+        username = username.ifBlank { null },
+        password = password.ifEmpty { null },
+        method = if (type == ProxyType.SHADOWSOCKS) method else null,
+    )
+
+    val portValid get() = port.trim().toIntOrNull()?.let { it in 1..65535 } == true
+}
+
+private val EDITABLE_TYPES = listOf(
+    ProxyType.SOCKS5, ProxyType.SOCKS4A, ProxyType.HTTP, ProxyType.HTTPS, ProxyType.SHADOWSOCKS,
+)
+private val LANGUAGE_REGEX = Regex("^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})*$")
+private val IPV4_REGEX = Regex("^\\d{1,3}(\\.\\d{1,3}){3}$")
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun ProfileEditScreen(
+    profile: BrowserProfile?,
+    onSave: (BrowserProfile) -> Unit,
+    onDelete: (() -> Unit)?,
+    onClose: () -> Unit,
+) {
+    val context = LocalContext.current
+    var name by rememberSaveable(profile?.id) { mutableStateOf(profile?.name ?: "") }
+    var note by rememberSaveable(profile?.id) { mutableStateOf(profile?.note ?: "") }
+    var language by rememberSaveable(profile?.id) { mutableStateOf(profile?.language ?: "") }
+    var timezone by rememberSaveable(profile?.id) { mutableStateOf(profile?.timezone ?: "") }
+    val proxies: SnapshotStateList<ProxyDraft> = remember(profile?.id) {
+        mutableStateListOf<ProxyDraft>().apply {
+            profile?.proxies?.forEach {
+                add(
+                    ProxyDraft(
+                        id = it.id,
+                        type = it.type,
+                        host = it.host,
+                        port = it.port.toString(),
+                        username = it.username ?: "",
+                        password = it.password ?: "",
+                        method = it.method ?: SsMethod.AES_256_GCM.wire,
+                    ),
+                )
+            }
+        }
+    }
+    var error by remember { mutableStateOf<String?>(null) }
+    var confirmDelete by remember { mutableStateOf(false) }
+
+    fun validate(): String? {
+        if (name.isBlank()) return context.getString(R.string.np_err_name)
+        proxies.forEachIndexed { i, d ->
+            val n = i + 1
+            if (d.host.isBlank()) return context.getString(R.string.np_err_proxy_host, n)
+            if (!d.portValid) return context.getString(R.string.np_err_proxy_port, n)
+            if (d.type == ProxyType.SHADOWSOCKS) {
+                if (d.password.isEmpty()) return context.getString(R.string.np_err_ss_password, n)
+                val m = SsMethod.parse(d.method)
+                if (m == null || !m.isAvailable) return context.getString(R.string.np_err_ss_method, n)
+            }
+        }
+        if (language.isNotBlank() && !LANGUAGE_REGEX.matches(language.trim())) {
+            return context.getString(R.string.np_err_language)
+        }
+        if (timezone.isNotBlank() && timezone.trim() !in java.util.TimeZone.getAvailableIDs()) {
+            return context.getString(R.string.np_err_timezone)
+        }
+        return null
+    }
+
+    fun save() {
+        val problem = validate()
+        if (problem != null) {
+            error = problem
+            return
+        }
+        val base = profile ?: BrowserProfile(
+            name = name.trim(),
+            color = BrowserProfile.PROFILE_COLORS.random(),
+            emoji = BrowserProfile.getEmojiForIndex(0),
+        )
+        onSave(
+            base.copy(
+                name = if (base.isDefault) base.name else name.trim(),
+                note = note.trim(),
+                language = language.trim(),
+                timezone = timezone.trim(),
+                proxies = proxies.map { it.toEntry() },
+            ),
+        )
+    }
+
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = {
+                    Text(stringResource(if (profile == null) R.string.np_edit_title_new else R.string.np_edit_title))
+                },
+                navigationIcon = {
+                    IconButton(onClick = onClose) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.np_action_back))
+                    }
+                },
+                actions = {
+                    TextButton(onClick = { save() }) { Text(stringResource(R.string.np_action_save)) }
+                },
+            )
+        },
+    ) { padding ->
+        Column(
+            modifier = Modifier
+                .padding(padding)
+                .imePadding()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            OutlinedTextField(
+                value = name,
+                onValueChange = { name = it; error = null },
+                label = { Text(stringResource(R.string.np_field_name)) },
+                singleLine = true,
+                enabled = profile?.isDefault != true,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            OutlinedTextField(
+                value = note,
+                onValueChange = { note = it },
+                label = { Text(stringResource(R.string.np_field_note)) },
+                minLines = 2,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            OutlinedTextField(
+                value = language,
+                onValueChange = { language = it; error = null },
+                label = { Text(stringResource(R.string.np_field_language)) },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            OutlinedTextField(
+                value = timezone,
+                onValueChange = { timezone = it; error = null },
+                label = { Text(stringResource(R.string.np_field_timezone)) },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth(),
+            )
+
+            Text(stringResource(R.string.np_section_proxies), style = MaterialTheme.typography.titleMedium)
+            Text(
+                stringResource(R.string.np_proxy_failover_hint),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            proxies.forEachIndexed { index, draft ->
+                key(draft.id) {
+                    ProxyCard(
+                        index = index,
+                        count = proxies.size,
+                        draft = draft,
+                        onChange = { proxies[index] = it; error = null },
+                        onMoveUp = { if (index > 0) proxies.add(index - 1, proxies.removeAt(index)) },
+                        onMoveDown = { if (index < proxies.lastIndex) proxies.add(index + 1, proxies.removeAt(index)) },
+                        onDelete = { proxies.removeAt(index) },
+                    )
+                }
+            }
+            OutlinedButton(onClick = { proxies.add(ProxyDraft()) }) {
+                Icon(Icons.Default.Add, contentDescription = null)
+                Text(stringResource(R.string.np_proxy_add), modifier = Modifier.padding(start = 8.dp))
+            }
+
+            error?.let {
+                Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
+            }
+
+            if (onDelete != null) {
+                TextButton(onClick = { confirmDelete = true }) {
+                    Text(stringResource(R.string.np_action_delete), color = MaterialTheme.colorScheme.error)
+                }
+            }
+            Spacer(Modifier.height(48.dp))
+        }
+    }
+
+    if (confirmDelete && onDelete != null) {
+        AlertDialog(
+            onDismissRequest = { confirmDelete = false },
+            title = { Text(stringResource(R.string.np_delete_title)) },
+            text = { Text(stringResource(R.string.np_delete_text, name)) },
+            confirmButton = {
+                TextButton(onClick = { confirmDelete = false; onDelete() }) {
+                    Text(stringResource(R.string.np_action_confirm_delete), color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmDelete = false }) { Text(stringResource(R.string.np_action_cancel)) }
+            },
+        )
+    }
+}
+
+@Composable
+private fun ProxyCard(
+    index: Int,
+    count: Int,
+    draft: ProxyDraft,
+    onChange: (ProxyDraft) -> Unit,
+    onMoveUp: () -> Unit,
+    onMoveDown: () -> Unit,
+    onDelete: () -> Unit,
+) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var showPassword by remember { mutableStateOf(false) }
+    var testing by remember { mutableStateOf(false) }
+    var testResult by remember { mutableStateOf<String?>(null) }
+    val hostLooksLikeName = draft.host.isNotBlank() && !IPV4_REGEX.matches(draft.host.trim()) && !draft.host.contains(':')
+
+    Card(modifier = Modifier.fillMaxWidth()) {
+        Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("${index + 1}.", style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(end = 8.dp))
+                DropdownField(
+                    label = stringResource(R.string.np_proxy_type),
+                    value = typeLabel(draft.type),
+                    options = EDITABLE_TYPES.map { it to typeLabel(it) },
+                    onSelect = { onChange(draft.copy(type = it)) },
+                )
+                Spacer(Modifier.weight(1f))
+                IconButton(onClick = onMoveUp, enabled = index > 0) {
+                    Icon(Icons.Default.KeyboardArrowUp, contentDescription = stringResource(R.string.np_proxy_move_up))
+                }
+                IconButton(onClick = onMoveDown, enabled = index < count - 1) {
+                    Icon(Icons.Default.KeyboardArrowDown, contentDescription = stringResource(R.string.np_proxy_move_down))
+                }
+                IconButton(onClick = onDelete) {
+                    Icon(Icons.Default.Delete, contentDescription = stringResource(R.string.np_proxy_delete))
+                }
+            }
+            OutlinedTextField(
+                value = draft.host,
+                onValueChange = { onChange(draft.copy(host = it)) },
+                label = { Text(stringResource(R.string.np_proxy_host)) },
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
+                modifier = Modifier.fillMaxWidth(),
+            )
+            if (hostLooksLikeName) {
+                Text(
+                    stringResource(R.string.np_proxy_host_warning),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            OutlinedTextField(
+                value = draft.port,
+                onValueChange = { onChange(draft.copy(port = it.filter(Char::isDigit).take(5))) },
+                label = { Text(stringResource(R.string.np_proxy_port)) },
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                modifier = Modifier.fillMaxWidth(),
+            )
+            if (draft.type != ProxyType.SHADOWSOCKS) {
+                OutlinedTextField(
+                    value = draft.username,
+                    onValueChange = { onChange(draft.copy(username = it)) },
+                    label = { Text(stringResource(R.string.np_proxy_user)) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+            if (draft.type != ProxyType.SOCKS4A) {
+                OutlinedTextField(
+                    value = draft.password,
+                    onValueChange = { onChange(draft.copy(password = it)) },
+                    label = { Text(stringResource(R.string.np_proxy_password)) },
+                    singleLine = true,
+                    visualTransformation = if (showPassword) VisualTransformation.None else PasswordVisualTransformation(),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                    trailingIcon = {
+                        IconButton(onClick = { showPassword = !showPassword }) {
+                            Icon(
+                                if (showPassword) Icons.Default.VisibilityOff else Icons.Default.Visibility,
+                                contentDescription = null,
+                            )
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+            if (draft.type == ProxyType.SHADOWSOCKS) {
+                DropdownField(
+                    label = stringResource(R.string.np_proxy_method),
+                    value = draft.method,
+                    options = SsMethod.entries.map { m ->
+                        m.wire to if (m.isAvailable) m.wire else stringResource(R.string.np_cipher_unavailable, m.wire)
+                    },
+                    onSelect = { onChange(draft.copy(method = it)) },
+                )
+            }
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Button(
+                    enabled = !testing && draft.host.isNotBlank() && draft.portValid,
+                    onClick = {
+                        testing = true
+                        testResult = null
+                        scope.launch {
+                            val result = withContext(Dispatchers.IO) { ProxyTester.test(draft.toEntry()) }
+                            testResult = when (result) {
+                                is ProxyTester.Result.Ok ->
+                                    context.getString(R.string.np_proxy_test_ok, result.millis.toInt())
+                                is ProxyTester.Result.Failed ->
+                                    context.getString(R.string.np_proxy_test_failed, result.reason)
+                            }
+                            testing = false
+                        }
+                    },
+                ) { Text(stringResource(if (testing) R.string.np_proxy_testing else R.string.np_proxy_test)) }
+                testResult?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun <T> DropdownField(label: String, value: String, options: List<Pair<T, String>>, onSelect: (T) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    Box {
+        OutlinedButton(onClick = { open = true }) { Text("$label: $value") }
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            options.forEach { (v, text) ->
+                DropdownMenuItem(text = { Text(text) }, onClick = { onSelect(v); open = false })
+            }
+        }
+    }
+}

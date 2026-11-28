@@ -5,6 +5,8 @@ import android.content.SharedPreferences
 import androidx.core.content.edit
 import com.prirai.android.nira.browser.SearchEnginePreferences
 import com.prirai.android.nira.ext.components
+import com.prirai.android.nira.proxy.ProxyEntry
+import com.prirai.android.nira.proxy.ProxyType
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -78,6 +80,65 @@ class ProfileManager(private val context: Context) {
         private const val F_EMOJI = "emoji"
         private const val F_IS_DEFAULT = "isDefault"
         private const val F_CREATED_AT = "createdAt"
+        private const val F_NOTE = "note"
+        private const val F_PROXIES = "proxies"
+        private const val F_LAST_LAUNCHED = "lastLaunchedAt"
+        private const val F_LANGUAGE = "language"
+        private const val F_TIMEZONE = "timezone"
+
+        /** Proxy passwords are written only as Keystore-encrypted tokens, never in plain text. */
+        private fun List<ProxyEntry>.toJsonArray(): JSONArray {
+            val arr = JSONArray()
+            forEach { p ->
+                arr.put(
+                    JSONObject().apply {
+                        put("id", p.id)
+                        put("type", p.type.name)
+                        put("host", p.host)
+                        put("port", p.port)
+                        put("username", p.username ?: "")
+                        put("password", p.password?.takeIf { it.isNotEmpty() }?.let { SecretBox.encrypt(it) } ?: "")
+                        put("method", p.method ?: "")
+                    },
+                )
+            }
+            return arr
+        }
+
+        private fun JSONArray?.toProxies(): List<ProxyEntry> {
+            if (this == null) return emptyList()
+            val out = ArrayList<ProxyEntry>(length())
+            for (i in 0 until length()) {
+                val o = optJSONObject(i) ?: continue
+                val type = try { ProxyType.valueOf(o.optString("type")) } catch (_: IllegalArgumentException) { continue }
+                out += ProxyEntry(
+                    id = o.optString("id").ifEmpty { java.util.UUID.randomUUID().toString() },
+                    type = type,
+                    host = o.optString("host"),
+                    port = o.optInt("port"),
+                    username = o.optString("username").ifEmpty { null },
+                    password = o.optString("password").takeIf { it.isNotEmpty() }?.let { SecretBox.decrypt(it) },
+                    method = o.optString("method").ifEmpty { null },
+                )
+            }
+            return out
+        }
+
+        private fun JSONObject.putExtras(p: BrowserProfile) {
+            put(F_NOTE, p.note)
+            put(F_PROXIES, p.proxies.toJsonArray())
+            put(F_LAST_LAUNCHED, p.lastLaunchedAt)
+            put(F_LANGUAGE, p.language)
+            put(F_TIMEZONE, p.timezone)
+        }
+
+        private fun JSONObject.readExtras(base: BrowserProfile): BrowserProfile = base.copy(
+            note = optString(F_NOTE, ""),
+            proxies = optJSONArray(F_PROXIES).toProxies(),
+            lastLaunchedAt = optLong(F_LAST_LAUNCHED, 0L),
+            language = optString(F_LANGUAGE, ""),
+            timezone = optString(F_TIMEZONE, ""),
+        )
 
         private fun BrowserProfile.toJson(): JSONObject = JSONObject().apply {
             put(F_ID, id)
@@ -87,6 +148,7 @@ class ProfileManager(private val context: Context) {
             put(F_EMOJI, emoji)
             put(F_IS_DEFAULT, isDefault)
             put(F_CREATED_AT, createdAt)
+            putExtras(this@toJson)
         }
 
         private fun JSONObject.toProfile(): BrowserProfile = BrowserProfile(
@@ -97,7 +159,7 @@ class ProfileManager(private val context: Context) {
             emoji = optString(F_EMOJI, "\uD83D\uDC64"), // 👤
             isDefault = optBoolean(F_IS_DEFAULT, false),
             createdAt = optLong(F_CREATED_AT, System.currentTimeMillis()),
-        )
+        ).let { readExtras(it) }
     }
 
     /**
@@ -131,7 +193,7 @@ class ProfileManager(private val context: Context) {
                 color = obj.optInt(F_COLOR, base.color),
                 secondaryColor = obj.optInt(F_SECONDARY_COLOR, 0),
                 emoji = obj.optString(F_EMOJI, base.emoji),
-            )
+            ).let { obj.readExtras(it) }
         } catch (e: JSONException) {
             base
         }
@@ -199,6 +261,20 @@ class ProfileManager(private val context: Context) {
         return newProfile
     }
     
+    /** Adds a fully specified profile (used by the profile editor). */
+    fun addProfile(profile: BrowserProfile) {
+        val profiles = getAllProfiles().toMutableList()
+        profiles.removeAll { it.id == profile.id }
+        profiles.add(profile)
+        saveProfiles(profiles)
+        _profilesVersion.value++
+    }
+
+    /** Records "now" as the profile's last launch time. */
+    fun markLaunched(profile: BrowserProfile) {
+        updateProfile(profile.copy(lastLaunchedAt = System.currentTimeMillis()))
+    }
+
     /**
      * Update an existing profile
      */
@@ -209,6 +285,7 @@ class ProfileManager(private val context: Context) {
                 put(F_COLOR, profile.color)
                 put(F_SECONDARY_COLOR, profile.secondaryColor)
                 put(F_EMOJI, profile.emoji)
+                putExtras(profile)
             }
             prefs.edit { putString(KEY_DEFAULT_STYLE, style.toString()) }
             _profilesVersion.value++

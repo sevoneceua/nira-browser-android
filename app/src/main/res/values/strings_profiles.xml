@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="np_profiles_title">Profiles</string>
+    <string name="np_profiles_add">Add profile</string>
+    <string name="np_no_proxy">No proxy (direct connection)</string>
+    <string name="np_last_launch">Last launch: %1$s</string>
+    <string name="np_never_launched">Never launched</string>
+    <string name="np_expand">Expand</string>
+    <string name="np_collapse">Collapse</string>
+
+    <string name="np_edit_title_new">New profile</string>
+    <string name="np_edit_title">Profile settings</string>
+    <string name="np_field_name">Name</string>
+    <string name="np_field_note">Note</string>
+    <string name="np_field_language">Language (e.g. ru-RU)</string>
+    <string name="np_field_timezone">Time zone (e.g. Europe/Kyiv)</string>
+    <string name="np_section_proxies">Proxies, in priority order</string>
+    <string name="np_proxy_failover_hint">If the first proxy stops working, the next one is used. If none works, the profile has no connection: it never connects directly.</string>
+    <string name="np_proxy_add">Add proxy</string>
+    <string name="np_proxy_type">Type</string>
+    <string name="np_proxy_host">Host or IP (an IP is recommended)</string>
+    <string name="np_proxy_port">Port</string>
+    <string name="np_proxy_user">Username</string>
+    <string name="np_proxy_password">Password</string>
+    <string name="np_proxy_method">Cipher</string>
+    <string name="np_proxy_test">Test</string>
+    <string name="np_proxy_testing">Testing…</string>
+    <string name="np_proxy_test_ok">Works (%1$d ms)</string>
+    <string name="np_proxy_test_failed">Failed: %1$s</string>
+    <string name="np_proxy_move_up">Move up</string>
+    <string name="np_proxy_move_down">Move down</string>
+    <string name="np_proxy_delete">Remove proxy</string>
+    <string name="np_proxy_host_warning">A host name is resolved by the system DNS, which shows the proxy address to your network. An IP address avoids this.</string>
+    <string name="np_cipher_unavailable">%1$s (unavailable on this device)</string>
+
+    <string name="np_action_save">Save</string>
+    <string name="np_action_back">Back</string>
+    <string name="np_action_delete">Delete profile</string>
+    <string name="np_action_cancel">Cancel</string>
+    <string name="np_action_confirm_delete">Delete</string>
+    <string name="np_delete_title">Delete profile?</string>
+    <string name="np_delete_text">Profile “%1$s” and its settings will be removed.</string>
+
+    <string name="np_err_name">Enter a profile name</string>
+    <string name="np_err_proxy_host">Proxy %1$d: enter a host or IP</string>
+    <string name="np_err_proxy_port">Proxy %1$d: the port must be 1–65535</string>
+    <string name="np_err_ss_password">Proxy %1$d: Shadowsocks needs a password</string>
+    <string name="np_err_ss_method">Proxy %1$d: choose a cipher available on this device</string>
+    <string name="np_err_language">The language must look like ru-RU or en</string>
+    <string name="np_err_timezone">Unknown time zone</string>
+</resources>

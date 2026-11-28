@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="np_profiles_title">Профили</string>
+    <string name="np_profiles_add">Добавить профиль</string>
+    <string name="np_no_proxy">Без прокси (прямое соединение)</string>
+    <string name="np_last_launch">Последний запуск: %1$s</string>
+    <string name="np_never_launched">Ещё не запускался</string>
+    <string name="np_expand">Развернуть</string>
+    <string name="np_collapse">Свернуть</string>
+
+    <string name="np_edit_title_new">Новый профиль</string>
+    <string name="np_edit_title">Настройки профиля</string>
+    <string name="np_field_name">Название</string>
+    <string name="np_field_note">Заметка</string>
+    <string name="np_field_language">Язык (например, ru-RU)</string>
+    <string name="np_field_timezone">Часовой пояс (например, Europe/Kyiv)</string>
+    <string name="np_section_proxies">Прокси по порядку приоритета</string>
+    <string name="np_proxy_failover_hint">Если первый прокси перестанет работать, используется следующий. Если не работает ни один, у профиля нет соединения: напрямую он не подключается никогда.</string>
+    <string name="np_proxy_add">Добавить прокси</string>
+    <string name="np_proxy_type">Тип</string>
+    <string name="np_proxy_host">Хост или IP (лучше IP)</string>
+    <string name="np_proxy_port">Порт</string>
+    <string name="np_proxy_user">Логин</string>
+    <string name="np_proxy_password">Пароль</string>
+    <string name="np_proxy_method">Шифр</string>
+    <string name="np_proxy_test">Проверить</string>
+    <string name="np_proxy_testing">Проверяю…</string>
+    <string name="np_proxy_test_ok">Работает (%1$d мс)</string>
+    <string name="np_proxy_test_failed">Ошибка: %1$s</string>
+    <string name="np_proxy_move_up">Выше</string>
+    <string name="np_proxy_move_down">Ниже</string>
+    <string name="np_proxy_delete">Удалить прокси</string>
+    <string name="np_proxy_host_warning">Имя хоста разрешается системным DNS, и ваша сеть увидит адрес прокси. С IP-адресом этого не происходит.</string>
+    <string name="np_cipher_unavailable">%1$s (недоступен на этом устройстве)</string>
+
+    <string name="np_action_save">Сохранить</string>
+    <string name="np_action_back">Назад</string>
+    <string name="np_action_delete">Удалить профиль</string>
+    <string name="np_action_cancel">Отмена</string>
+    <string name="np_action_confirm_delete">Удалить</string>
+    <string name="np_delete_title">Удалить профиль?</string>
+    <string name="np_delete_text">Профиль «%1$s» и его настройки будут удалены.</string>
+
+    <string name="np_err_name">Введите название профиля</string>
+    <string name="np_err_proxy_host">Прокси %1$d: укажите хост или IP</string>
+    <string name="np_err_proxy_port">Прокси %1$d: порт должен быть от 1 до 65535</string>
+    <string name="np_err_ss_password">Прокси %1$d: для Shadowsocks нужен пароль</string>
+    <string name="np_err_ss_method">Прокси %1$d: выберите шифр, доступный на этом устройстве</string>
+    <string name="np_err_language">Язык должен выглядеть как ru-RU или en</string>
+    <string name="np_err_timezone">Неизвестный часовой пояс</string>
+</resources>

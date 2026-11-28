@@ -79,6 +79,19 @@
         >
       <intent-filter>
         <action android:name="android.intent.action.MAIN" />
+      </intent-filter>
+    </activity>
+
+    <!-- Start screen: the profile list. The browser itself is opened from here. -->
+    <activity
+            android:name=".profiles.ProfilesActivity"
+            android:theme="@style/AppThemeNotActionBar"
+            android:exported="true"
+            android:launchMode="singleTask"
+            android:windowSoftInputMode="adjustResize"
+        >
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
 
         <category android:name="android.intent.category.LAUNCHER" />
       </intent-filter>

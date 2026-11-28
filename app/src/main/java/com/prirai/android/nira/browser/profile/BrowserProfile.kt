@@ -14,7 +14,17 @@ data class BrowserProfile(
     val secondaryColor: Int = 0,
     val emoji: String = "👤",
     val isDefault: Boolean = false,
-    val createdAt: Long = System.currentTimeMillis()
+    val createdAt: Long = System.currentTimeMillis(),
+    /** Free-form note shown on the profile list and editable while the profile runs. */
+    val note: String = "",
+    /** Proxies in priority order (first = preferred, the rest are fallbacks). Empty = direct. */
+    val proxies: List<com.prirai.android.nira.proxy.ProxyEntry> = emptyList(),
+    /** Epoch millis of the last launch; 0 = never. */
+    val lastLaunchedAt: Long = 0L,
+    /** BCP-47 language tag the profile should present, e.g. "ru-RU"; empty = device default. */
+    val language: String = "",
+    /** IANA time zone id, e.g. "Europe/Kyiv"; empty = device default. */
+    val timezone: String = "",
 ) {
     companion object {
         /**
