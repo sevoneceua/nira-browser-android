@@ -1,0 +1,77 @@
+package com.prirai.android.nira.proxy
+
+object UpstreamFactory {
+    fun create(entry: ProxyEntry): Upstream = when (entry.type) {
+        ProxyType.SOCKS5 -> Socks5Upstream(entry)
+        ProxyType.SOCKS4A -> Socks4aUpstream(entry)
+        ProxyType.HTTP -> HttpConnectUpstream(entry, tls = false)
+        ProxyType.HTTPS -> HttpConnectUpstream(entry, tls = true)
+        ProxyType.SHADOWSOCKS -> ShadowsocksUpstream(entry)
+        ProxyType.XRAY -> XrayUpstream(entry)
+    }
+}
+
+/**
+ * Everything one running profile needs: failover pool + health monitor + local SOCKS5 server.
+ * The browser engine is pointed at 127.0.0.1:[start] and never talks to a proxy directly.
+ */
+class ProfileGateway(
+    entries: List<ProxyEntry>,
+    listener: (PoolEvent) -> Unit = {},
+    probeHost: String = "cp.cloudflare.com",
+    probeIntervalMs: Long = 30_000,
+) {
+    private val upstreams: List<Upstream>
+    val pool: UpstreamPool
+    private val server: Socks5Server
+    private val monitor: HealthMonitor
+
+    init {
+        require(entries.isNotEmpty()) { "profile has no proxy" }
+        upstreams = entries.map(UpstreamFactory::create)
+        pool = UpstreamPool(upstreams, listener)
+        server = Socks5Server { host, port -> pool.connect(host, port) }
+        monitor = HealthMonitor(pool, upstreams, probeHost = probeHost, intervalMs = probeIntervalMs)
+    }
+
+    /** Returns the local port to give to the engine. */
+    fun start(): Int {
+        val port = server.start()
+        monitor.start()
+        return port
+    }
+
+    fun stop() {
+        monitor.stop()
+        server.stop()
+    }
+}
+
+/** Engine preferences that force all traffic through the gateway and close the usual leak paths. */
+object GeckoProxyPrefs {
+    fun forGateway(port: Int, webRtcEnabled: Boolean = false): Map<String, Any> = mapOf(
+        "network.proxy.type" to 1,
+        "network.proxy.socks" to "127.0.0.1",
+        "network.proxy.socks_port" to port,
+        "network.proxy.socks_version" to 5,
+        "network.proxy.socks_remote_dns" to true,
+        "network.proxy.http" to "",
+        "network.proxy.ssl" to "",
+        "network.proxy.no_proxies_on" to "",
+        "network.proxy.failover_direct" to false,
+        // no DNS-over-HTTPS that could bypass the proxy; the proxy resolves names
+        "network.trr.mode" to 5,
+        "network.dns.disablePrefetch" to true,
+        "network.dns.disablePrefetchFromHTTPS" to true,
+        "network.predictor.enabled" to false,
+        "network.prefetch-next" to false,
+        "network.http.speculative-parallel-limit" to 0,
+        "network.captive-portal-service.enabled" to false,
+        "network.connectivity-service.enabled" to false,
+        // WebRTC can reveal the real address over UDP; off unless the profile asks for it
+        "media.peerconnection.enabled" to webRtcEnabled,
+        "media.peerconnection.ice.default_address_only" to true,
+        "media.peerconnection.ice.no_host" to true,
+        "media.peerconnection.ice.proxy_only_if_behind_proxy" to true,
+    )
+}
