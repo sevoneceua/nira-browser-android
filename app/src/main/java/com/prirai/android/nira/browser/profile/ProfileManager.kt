@@ -1,11 +1,12 @@
 package com.prirai.android.nira.browser.profile
 
 import android.content.Context
-import android.content.SharedPreferences
 import androidx.core.content.edit
 import com.prirai.android.nira.browser.SearchEnginePreferences
 import com.prirai.android.nira.ext.components
 import com.prirai.android.nira.proxy.ProxyEntry
+import mozilla.components.support.ktx.android.content.isMainProcess
+import java.io.File
 import com.prirai.android.nira.proxy.ProxyType
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -40,7 +41,7 @@ import org.json.JSONException
  */
 class ProfileManager(private val context: Context) {
 
-    private val prefs: SharedPreferences = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+    private val prefs = CrossProcessPrefs(context, PREFS_NAME)
 
     // Scope used for the fire-and-forget work in setActiveProfile. Reusing a
     // single scope avoids allocating a transient CoroutineScope on every call
@@ -65,7 +66,7 @@ class ProfileManager(private val context: Context) {
 
         fun getInstance(context: Context): ProfileManager {
             return instance ?: synchronized(this) {
-                instance ?: ProfileManager(context.applicationContext).also { instance = it }
+                instance ?: ProfileManager(context.realContext().applicationContext).also { instance = it }
             }
         }
 
@@ -236,9 +237,12 @@ class ProfileManager(private val context: Context) {
         // CoroutineScope per call. The previous pattern leaked a tiny amount
         // of coroutine machinery on every profile switch and skipped
         // SupervisorJob semantics.
-        ioScope.launch {
-            ProfileAddonPolicy.applyForProfile(context, profile.id)
-            SearchEnginePreferences.apply(context, private = false)
+        // The engine only exists in the main process; the profile list (":profiles") has none.
+        if (context.isMainProcess()) {
+            ioScope.launch {
+                ProfileAddonPolicy.applyForProfile(context, profile.id)
+                SearchEnginePreferences.apply(context, private = false)
+            }
         }
     }
     
@@ -347,6 +351,8 @@ class ProfileManager(private val context: Context) {
         // Delete profile-specific session storage
         val profileDir = context.getDir("profile_$profileId", Context.MODE_PRIVATE)
         profileDir.deleteRecursively()
+        // Everything the profile owns (engine data, history, tabs ...) lives in one folder.
+        File(context.filesDir, "profiles/$profileId").deleteRecursively()
     }
 
     /**

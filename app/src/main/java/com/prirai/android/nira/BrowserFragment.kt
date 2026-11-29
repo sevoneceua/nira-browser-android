@@ -983,6 +983,30 @@ class BrowserFragment : BaseBrowserFragment(), UserInteractionHandler {
 
         menuItems.add(com.prirai.android.nira.components.menu.Material3BrowserMenu.MenuItem.Divider)
 
+        // Profile actions: back to the profile list (this session keeps running) and the profile note
+        menuItems.add(
+            com.prirai.android.nira.components.menu.Material3BrowserMenu.MenuItem.Action(
+                id = "to_profiles",
+                title = getString(R.string.np_menu_to_profiles),
+                iconRes = R.drawable.ic_profile,
+                onClick = {
+                    startActivity(
+                        android.content.Intent(requireContext(), com.prirai.android.nira.profiles.ProfilesActivity::class.java)
+                    )
+                }
+            )
+        )
+        menuItems.add(
+            com.prirai.android.nira.components.menu.Material3BrowserMenu.MenuItem.Action(
+                id = "profile_note",
+                title = getString(R.string.np_menu_profile_note),
+                iconRes = R.drawable.ic_profile,
+                onClick = {
+                    com.prirai.android.nira.profiles.ProfileNoteDialog.show(requireContext())
+                }
+            )
+        )
+
         // New Tab & Private Tab
         menuItems.add(
             com.prirai.android.nira.components.menu.Material3BrowserMenu.MenuItem.Action(

@@ -230,6 +230,12 @@ fun HomeScreen(
                         onProfileClick = onProfileClick
                     )
                 }
+                // Profile page: name, exit IP/country, proxies with check, note, time zone, language
+                if (!isPrivateMode) {
+                    item {
+                        ProfileInfoCard()
+                    }
+                }
             }
 
             // Show shortcuts, bookmarks, and recents only for default VIEW mode and in normal mode

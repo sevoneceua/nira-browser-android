@@ -3,6 +3,28 @@
 Release notes for NiraEx. Every published version has a `## <version>` section here; the release
 workflow uses it as the GitHub Release description and fails if it is missing.
 
+## 0.2
+
+Profiles become real, separate sessions.
+
+### New
+- **One profile = one browser session.** Launching a profile starts the browser with that profile only; every non-default profile has its own folder with engine data (cookies, site storage, extensions), history, bookmarks, tabs/session and caches. Deleting a profile removes that folder.
+- **Proxies are now applied.** A profile with proxies browses only through a local gateway (SOCKS4a/5, HTTP(S), Shadowsocks) with ordered failover. If no proxy works, nothing connects; there is no direct fallback. Remote DNS, DoH off, prefetch/speculative connections off and WebRTC off are enforced for such profiles.
+- **Check before launch.** Starting a profile with proxies first checks them and shows the result; it starts only if at least one works.
+- **"To profiles" in the browser menu** opens the profile list while the current session keeps running. Choosing another profile asks: close the running one and open the new one, go back, or cancel. Choosing the running profile returns to it.
+- **Previous session restored** on every profile launch (all tabs).
+- **Profile note** can be edited from the browser menu while the profile is running.
+- **Profile page** at the top of the home page: name, exit IP and country (detected through the profile's own proxies), proxies with a fresh availability check and the active one marked, note, time zone, language.
+- The profile list shows the description as 3 small lines; tap opens the full text. A banner shows which profile is running.
+- Profile language is applied as the browser's accepted languages. Profile time zone is applied experimentally (see limitations).
+- Cookies and sessions are no longer wiped when the browser engine stops.
+
+### Known limitations
+- The Default profile keeps using the old shared storage so existing data stays; custom profiles are isolated.
+- Time zone and language are applied through engine settings; whether the time zone takes effect is still being verified on devices.
+- Some small app-wide settings and tab-group data are still shared between profiles.
+- Identity templates (User-Agent, device, screen, WebGL ...) and uBlock Origin come in later versions.
+
 ## 0.1
 
 First NiraEx release (the fork of Nira Browser; app name NiraEx, new icon).

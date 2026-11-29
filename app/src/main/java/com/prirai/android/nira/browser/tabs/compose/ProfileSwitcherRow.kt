@@ -62,6 +62,9 @@ import com.prirai.android.nira.ui.components.pressScale
  * gives the theme's press-scale feedback. Long-pressing a profile pill
  * opens its edit dialog.
  */
+/** Profiles are switched from the profile list (separate screen); only the private pill stays. */
+private const val SHOW_PROFILE_PILLS = false
+
 @Composable
 fun ProfileSwitcherRow(
     profiles: List<BrowserProfile>,
@@ -87,7 +90,7 @@ fun ProfileSwitcherRow(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            profiles.forEach { profile ->
+            if (SHOW_PROFILE_PILLS) profiles.forEach { profile ->
                 ProfilePill(
                     icon = ProfileIcons.iconFor(profile.emoji),
                     iconTint = Color(profile.color),
@@ -109,7 +112,7 @@ fun ProfileSwitcherRow(
                 onLongClick = null,
             )
 
-            AddProfilePill(onClick = onAddClick)
+            if (SHOW_PROFILE_PILLS) AddProfilePill(onClick = onAddClick)
         }
     }
 }

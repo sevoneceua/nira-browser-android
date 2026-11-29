@@ -1,0 +1,155 @@
+package com.prirai.android.nira.browser.home.compose
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Card
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import com.prirai.android.nira.R
+import com.prirai.android.nira.browser.profile.ExitInfo
+import com.prirai.android.nira.browser.profile.ProfileRuntime
+import com.prirai.android.nira.proxy.ProxyTester
+import com.prirai.android.nira.proxy.ProxyType
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.withContext
+import java.util.TimeZone
+
+private fun typeName(t: ProxyType) = when (t) {
+    ProxyType.SOCKS5 -> "SOCKS5"
+    ProxyType.SOCKS4A -> "SOCKS4a"
+    ProxyType.HTTP -> "HTTP"
+    ProxyType.HTTPS -> "HTTPS"
+    ProxyType.SHADOWSOCKS -> "Shadowsocks"
+    ProxyType.XRAY -> "Xray"
+}
+
+/**
+ * Profile page shown at the top of the home page: name, exit IP and country (looked up through
+ * the profile's own proxy chain), proxies with a fresh availability check, note, time zone and
+ * language. Values the engine really presents to sites are added in the next version.
+ */
+@Composable
+fun ProfileInfoCard(modifier: Modifier = Modifier) {
+    val profile by ProfileRuntime.profileFlow.collectAsState()
+    val p = profile ?: return
+    val status by ProfileRuntime.status.collectAsState()
+
+    var exit by remember(p.id) { mutableStateOf<ExitInfo?>(null) }
+    var exitDone by remember(p.id) { mutableStateOf(false) }
+    var checks by remember(p.id) { mutableStateOf<Map<String, ProxyTester.Result?>>(p.proxies.associate { it.id to null }) }
+    var noteOpen by remember { mutableStateOf(false) }
+
+    // Runs every time the home page of this profile opens.
+    LaunchedEffect(p.id) {
+        exitDone = false
+        checks = p.proxies.associate { it.id to null }
+        coroutineScope {
+            val exitJob = async(Dispatchers.IO) { ProfileRuntime.fetchExitInfo() }
+            val proxyJobs = p.proxies.map { pe -> async(Dispatchers.IO) { pe.id to ProxyTester.test(pe) } }
+            proxyJobs.forEach { j ->
+                val (id, r) = j.await()
+                checks = checks + (id to r)
+            }
+            exit = withContext(Dispatchers.IO) { exitJob.await() }
+            exitDone = true
+        }
+    }
+
+    Card(modifier = modifier.fillMaxWidth()) {
+        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(p.name, style = MaterialTheme.typography.titleMedium)
+
+            InfoLine(
+                stringResource(R.string.np_info_exit_ip),
+                when {
+                    exit != null -> exit!!.ip
+                    exitDone -> stringResource(R.string.np_info_unavailable)
+                    else -> stringResource(R.string.np_info_loading)
+                },
+            )
+            InfoLine(
+                stringResource(R.string.np_info_country),
+                when {
+                    exit != null -> "${exit!!.country} (${exit!!.countryCode})"
+                    exitDone -> stringResource(R.string.np_info_unavailable)
+                    else -> stringResource(R.string.np_info_loading)
+                },
+            )
+
+            Text(stringResource(R.string.np_info_proxies), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (p.proxies.isEmpty()) {
+                Text(stringResource(R.string.np_info_direct), style = MaterialTheme.typography.bodySmall)
+            } else {
+                p.proxies.forEachIndexed { i, pe ->
+                    val r = checks[pe.id]
+                    val mark = when (r) {
+                        null -> "…"
+                        is ProxyTester.Result.Ok -> "✓ ${r.millis} ms"
+                        is ProxyTester.Result.Failed -> "✗ ${r.reason}"
+                    }
+                    val active = if (status.currentProxyId == pe.id) "  ● " + stringResource(R.string.np_info_active) else ""
+                    Text(
+                        "${i + 1}. ${typeName(pe.type)} ${pe.label}  $mark$active",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = if (r is ProxyTester.Result.Failed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
+                    )
+                }
+            }
+
+            InfoLine(
+                stringResource(R.string.np_info_timezone),
+                p.timezone.ifBlank { stringResource(R.string.np_info_device_default, TimeZone.getDefault().id) },
+            )
+            InfoLine(
+                stringResource(R.string.np_info_language),
+                p.language.ifBlank { stringResource(R.string.np_info_device_default, java.util.Locale.getDefault().toLanguageTag()) },
+            )
+
+            if (p.note.isNotBlank()) {
+                Text(
+                    p.note,
+                    style = MaterialTheme.typography.bodySmall,
+                    maxLines = 3,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.fillMaxWidth().clickable { noteOpen = true },
+                )
+            }
+        }
+    }
+
+    if (noteOpen) {
+        AlertDialog(
+            onDismissRequest = { noteOpen = false },
+            title = { Text(p.name) },
+            text = { Text(p.note) },
+            confirmButton = { TextButton(onClick = { noteOpen = false }) { Text(stringResource(R.string.np_action_back)) } },
+        )
+    }
+}
+
+@Composable
+private fun InfoLine(label: String, value: String) {
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text("$label:", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(value, style = MaterialTheme.typography.bodySmall)
+    }
+}

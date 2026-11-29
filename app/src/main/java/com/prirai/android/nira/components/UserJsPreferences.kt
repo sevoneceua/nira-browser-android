@@ -121,7 +121,8 @@ object UserJsPreferences {
 
     private fun buildConfigJson(resistFingerprinting: Boolean): String {
         val allPrefs = privacyPrefs + rfpPrefs(resistFingerprinting) + telemetryPrefs +
-                networkPrefs + securityPrefs + mediaPrefs + performancePrefs
+                networkPrefs + securityPrefs + mediaPrefs + performancePrefs +
+                com.prirai.android.nira.browser.profile.ProfileRuntime.extraPrefs()
 
         return buildString {
             append("{\"prefs\":{")

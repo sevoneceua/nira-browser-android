@@ -30,7 +30,7 @@ class BrowserApp : Application(), coil.ImageLoaderFactory {
     // that update UI) specify Dispatchers.Main explicitly.
     private val applicationScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
-    val components by lazy { Components(this) }
+    val components by lazy { Components(com.prirai.android.nira.browser.profile.ProfileRuntime.contextFor(this)) }
     
     // Track startup timing
     private var appStartTime = 0L
@@ -78,9 +78,6 @@ class BrowserApp : Application(), coil.ImageLoaderFactory {
             Facts.registerProcessor(LogFactProcessor())
         }
 
-        if (BuildConfig.DEBUG) {
-            com.prirai.android.nira.components.ProfileSpike.scheduleReport(this)
-        }
 
         // CRITICAL: Load NSS native libraries so the Rust megazord can find
         // them via dlopen(). The Rust fxaclient needs NSS for PKCE crypto.

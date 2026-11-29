@@ -14,6 +14,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TextButton
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
@@ -62,10 +66,21 @@ internal fun typeLabel(type: ProxyType): String = when (type) {
 @Composable
 internal fun ProfilesListScreen(
     profiles: List<BrowserProfile>,
+    runningName: String?,
+    onResumeRunning: () -> Unit,
     onLaunch: (BrowserProfile) -> Unit,
     onEdit: (BrowserProfile) -> Unit,
     onAdd: () -> Unit,
 ) {
+    var noteDialog by remember { mutableStateOf<BrowserProfile?>(null) }
+    noteDialog?.let { p ->
+        AlertDialog(
+            onDismissRequest = { noteDialog = null },
+            title = { Text(p.name) },
+            text = { Text(p.note, modifier = Modifier.verticalScroll(rememberScrollState())) },
+            confirmButton = { TextButton(onClick = { noteDialog = null }) { Text(stringResource(R.string.np_action_back)) } },
+        )
+    }
     Scaffold(
         topBar = { CenterAlignedTopAppBar(title = { Text(stringResource(R.string.np_profiles_title)) }) },
         floatingActionButton = {
@@ -78,8 +93,22 @@ internal fun ProfilesListScreen(
             modifier = Modifier.padding(padding),
             contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 96.dp),
         ) {
+            if (runningName != null) {
+                item(key = "running-banner") {
+                    Card(
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp).clip(RoundedCornerShape(12.dp))
+                            .clickable(onClick = onResumeRunning),
+                    ) {
+                        Text(
+                            stringResource(R.string.np_running_banner, runningName),
+                            style = MaterialTheme.typography.bodyMedium,
+                            modifier = Modifier.padding(12.dp),
+                        )
+                    }
+                }
+            }
             items(profiles, key = { it.id }) { profile ->
-                ProfileRow(profile, onLaunch, onEdit)
+                ProfileRow(profile, onLaunch, onEdit) { noteDialog = it }
             }
         }
     }
@@ -95,10 +124,9 @@ private fun ProfileRow(
     profile: BrowserProfile,
     onLaunch: (BrowserProfile) -> Unit,
     onEdit: (BrowserProfile) -> Unit,
+    onNoteClick: (BrowserProfile) -> Unit,
 ) {
     var proxiesOpen by rememberSaveable(profile.id) { mutableStateOf(false) }
-    var noteOpen by rememberSaveable(profile.id) { mutableStateOf(false) }
-    var noteOverflows by remember(profile.id, profile.note) { mutableStateOf(false) }
     val proxies = profile.proxies
 
     Card(
@@ -158,21 +186,15 @@ private fun ProfileRow(
                     }
                 }
 
-                // line 3: note
+                // line 3: description, up to 3 small lines; tap opens the full text
                 if (profile.note.isNotBlank()) {
-                    Row(verticalAlignment = Alignment.Top) {
-                        Text(
-                            text = profile.note,
-                            style = MaterialTheme.typography.bodySmall,
-                            maxLines = if (noteOpen) Int.MAX_VALUE else 1,
-                            overflow = TextOverflow.Ellipsis,
-                            onTextLayout = { if (!noteOpen) noteOverflows = it.hasVisualOverflow },
-                            modifier = Modifier.weight(1f).padding(top = 2.dp),
-                        )
-                        if (noteOverflows || noteOpen) {
-                            ExpandToggle(noteOpen) { noteOpen = !noteOpen }
-                        }
-                    }
+                    Text(
+                        text = profile.note,
+                        style = MaterialTheme.typography.bodySmall,
+                        maxLines = 3,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.fillMaxWidth().padding(top = 2.dp).clickable { onNoteClick(profile) },
+                    )
                 }
 
                 // line 4: last launch

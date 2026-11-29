@@ -48,4 +48,26 @@
     <string name="np_err_ss_method">Proxy %1$d: choose a cipher available on this device</string>
     <string name="np_err_language">The language must look like ru-RU or en</string>
     <string name="np_err_timezone">Unknown time zone</string>
+
+    <string name="np_running_banner">Running now: %1$s. Tap to go back to it.</string>
+    <string name="np_switch_title">Profile “%1$s” is running</string>
+    <string name="np_switch_close_open">Close “%1$s” and open “%2$s”</string>
+    <string name="np_switch_return">Go back to “%1$s”</string>
+    <string name="np_check_title">Starting “%1$s”</string>
+    <string name="np_check_checking">checking…</string>
+    <string name="np_check_none_work">No proxy of this profile works. The profile was not started (it never connects directly).</string>
+    <string name="np_check_retry">Retry</string>
+    <string name="np_menu_to_profiles">To profiles</string>
+    <string name="np_menu_profile_note">Profile note</string>
+    <string name="np_note_title">Note: %1$s</string>
+    <string name="np_info_exit_ip">Exit IP</string>
+    <string name="np_info_country">Country</string>
+    <string name="np_info_proxies">Proxies</string>
+    <string name="np_info_timezone">Time zone</string>
+    <string name="np_info_language">Language</string>
+    <string name="np_info_loading">detecting…</string>
+    <string name="np_info_unavailable">unavailable</string>
+    <string name="np_info_device_default">device default (%1$s)</string>
+    <string name="np_info_active">active</string>
+    <string name="np_info_direct">direct connection (no proxy)</string>
 </resources>

@@ -85,6 +85,7 @@
     <!-- Start screen: the profile list. The browser itself is opened from here. -->
     <activity
             android:name=".profiles.ProfilesActivity"
+            android:process=":profiles"
             android:theme="@style/AppThemeNotActionBar"
             android:exported="true"
             android:launchMode="singleTask"

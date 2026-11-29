@@ -48,4 +48,26 @@
     <string name="np_err_ss_method">Прокси %1$d: выберите шифр, доступный на этом устройстве</string>
     <string name="np_err_language">Язык должен выглядеть как ru-RU или en</string>
     <string name="np_err_timezone">Неизвестный часовой пояс</string>
+
+    <string name="np_running_banner">Сейчас запущен: %1$s. Нажмите, чтобы вернуться.</string>
+    <string name="np_switch_title">Сейчас запущен профиль «%1$s»</string>
+    <string name="np_switch_close_open">Закрыть «%1$s» и открыть «%2$s»</string>
+    <string name="np_switch_return">Вернуться в «%1$s»</string>
+    <string name="np_check_title">Запуск «%1$s»</string>
+    <string name="np_check_checking">проверяю…</string>
+    <string name="np_check_none_work">Ни один прокси этого профиля не работает. Профиль не запущен (напрямую он не подключается никогда).</string>
+    <string name="np_check_retry">Повторить</string>
+    <string name="np_menu_to_profiles">К профилям</string>
+    <string name="np_menu_profile_note">Заметка профиля</string>
+    <string name="np_note_title">Заметка: %1$s</string>
+    <string name="np_info_exit_ip">Выходной IP</string>
+    <string name="np_info_country">Страна</string>
+    <string name="np_info_proxies">Прокси</string>
+    <string name="np_info_timezone">Часовой пояс</string>
+    <string name="np_info_language">Язык</string>
+    <string name="np_info_loading">определяю…</string>
+    <string name="np_info_unavailable">недоступно</string>
+    <string name="np_info_device_default">как на устройстве (%1$s)</string>
+    <string name="np_info_active">активный</string>
+    <string name="np_info_direct">прямое соединение (без прокси)</string>
 </resources>

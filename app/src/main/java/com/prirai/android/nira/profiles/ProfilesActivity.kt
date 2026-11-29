@@ -1,6 +1,6 @@
 package com.prirai.android.nira.profiles
 
-import android.content.Intent
+import android.app.Activity
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -21,32 +21,29 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
-import com.prirai.android.nira.BrowserActivity
 import com.prirai.android.nira.browser.profile.BrowserProfile
 import com.prirai.android.nira.browser.profile.ProfileManager
 
 /**
- * Start screen: the list of profiles. Choosing one launches the browser with that profile.
- * (Interim step: the browser still runs in the same process; the next step restarts the process
- * so every profile gets its own engine data directory.)
+ * Start screen: the list of profiles. It runs in its own ":profiles" process so it never starts
+ * the browser engine; the browser (main process) is started from here for exactly one profile.
  */
 class ProfilesActivity : ComponentActivity() {
+    private val resumeTick = mutableIntStateOf(0)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
             ProfilesTheme {
-                ProfilesApp(onLaunch = ::launchProfile)
+                ProfilesApp(resumeTick.intValue)
             }
         }
     }
 
-    private fun launchProfile(profile: BrowserProfile) {
-        val manager = ProfileManager.getInstance(this)
-        manager.markLaunched(profile)
-        manager.setActiveProfile(manager.getAllProfiles().firstOrNull { it.id == profile.id } ?: profile)
-        startActivity(Intent(this, BrowserActivity::class.java))
-        finish()
+    override fun onResume() {
+        super.onResume()
+        resumeTick.intValue++
     }
 }
 
@@ -64,15 +61,28 @@ private fun ProfilesTheme(content: @Composable () -> Unit) {
 }
 
 @Composable
-private fun ProfilesApp(onLaunch: (BrowserProfile) -> Unit) {
+private fun ProfilesApp(resumeTick: Int) {
     val context = LocalContext.current
+    val activity = context as Activity
     val manager = remember { ProfileManager.getInstance(context) }
     var version by remember { mutableIntStateOf(0) }
     var editingId by rememberSaveable { mutableStateOf<String?>(null) }
     var creating by rememberSaveable { mutableStateOf(false) }
+    // profile to launch (second = the running browser must be replaced), and a pending "switch?" question
+    var launchTarget by remember { mutableStateOf<Pair<BrowserProfile, Boolean>?>(null) }
+    var switchTarget by remember { mutableStateOf<BrowserProfile?>(null) }
 
-    val profiles = remember(version) {
-        manager.getAllProfiles().sortedBy { it.name.lowercase() }
+    val profiles = remember(version) { manager.getAllProfiles().sortedBy { it.name.lowercase() } }
+    val runningId = remember(resumeTick, version, launchTarget) { ProfileLauncher.runningProfileId(context) }
+    val runningName = profiles.firstOrNull { it.id == runningId }?.name ?: runningId
+
+    fun launch(profile: BrowserProfile, replaceRunning: Boolean) {
+        // Fail closed: profiles with proxies are launched only after at least one proxy answered.
+        if (profile.proxies.isEmpty()) {
+            ProfileLauncher.start(activity, profile, replaceRunning)
+        } else {
+            launchTarget = profile to replaceRunning
+        }
     }
 
     if (creating || editingId != null) {
@@ -84,7 +94,8 @@ private fun ProfilesApp(onLaunch: (BrowserProfile) -> Unit) {
                 if (existing == null) manager.addProfile(saved) else manager.updateProfile(saved)
                 creating = false; editingId = null; version++
             },
-            onDelete = existing?.takeIf { !it.isDefault }?.let { p ->
+            // the running profile cannot be deleted
+            onDelete = existing?.takeIf { !it.isDefault && it.id != runningId }?.let { p ->
                 {
                     manager.deleteProfile(p.id)
                     creating = false; editingId = null; version++
@@ -95,9 +106,35 @@ private fun ProfilesApp(onLaunch: (BrowserProfile) -> Unit) {
     } else {
         ProfilesListScreen(
             profiles = profiles,
-            onLaunch = onLaunch,
+            runningName = runningName,
+            onResumeRunning = { ProfileLauncher.resume(activity) },
+            onLaunch = { p ->
+                when {
+                    runningId == null -> launch(p, replaceRunning = false)
+                    runningId == p.id -> ProfileLauncher.resume(activity)
+                    else -> switchTarget = p
+                }
+            },
             onEdit = { editingId = it.id },
             onAdd = { creating = true },
+        )
+    }
+
+    switchTarget?.let { target ->
+        SwitchProfileDialog(
+            runningName = runningName ?: "",
+            targetName = target.name,
+            onCloseAndOpen = { switchTarget = null; launch(target, replaceRunning = true) },
+            onReturn = { switchTarget = null; ProfileLauncher.resume(activity) },
+            onCancel = { switchTarget = null },
+        )
+    }
+
+    launchTarget?.let { (target, replace) ->
+        LaunchCheckDialog(
+            profile = target,
+            onProceed = { launchTarget = null; ProfileLauncher.start(activity, target, replace) },
+            onCancel = { launchTarget = null },
         )
     }
 }
