@@ -1,3 +1,34 @@
+# NiraEx (Nira Extended)
+
+NiraEx is an Android browser built on Mozilla GeckoView, forked from [Nira Browser](https://github.com/prirai/nira-browser).
+Goal: every profile is an isolated "identity" with its own proxies (SOCKS4a/5, HTTP(S), Shadowsocks, with failover),
+leak protection and a built-in uBlock Origin. Work in progress, see [CHANGELOG.md](CHANGELOG.md).
+
+## Publishing rules / Правила публикации
+
+**Версия** хранится в одном месте: файл `VERSION` в корне репозитория (например `0.1`).
+`versionName` = `VERSION`, `versionCode` = `VERSION × 100` (0.1 → 10, 0.12 → 12, 0.2 → 20).
+
+**Нумерация.** Первая публикация — `0.1`.
+- Появилась новая функциональность → прибавляем **0.1** (0.1 → 0.2 → 0.3), сотые обнуляются.
+- Только исправления, ничего нового → прибавляем **0.01** (0.1 → 0.11 → 0.12). Сотые переходят в десятые как в обычной десятичной дроби (0.19 → 0.2).
+- Опубликованную версию не перевыпускают и тег не двигают: исправление — это всегда новая версия.
+
+**Как опубликовать релиз:**
+1. Обновить `VERSION`.
+2. Добавить в `CHANGELOG.md` раздел `## <версия>` с изменениями (он станет описанием релиза; без него публикация не пройдёт).
+3. Закоммитить и запушить в основную ветку.
+4. Создать и запушить тег `v<версия>` (например `v0.1`). Тег обязан совпадать с `VERSION`.
+5. Workflow `Release` (`.github/workflows/release.yml`) соберёт подписанные APK и создаст GitHub Release «NiraEx <версия>» с файлами `NiraEx-<версия>-<abi>.apk` и `SHA256SUMS.txt`.
+
+**Подпись.** Все релизы подписываются одним и тем же ключом, чтобы новая версия ставилась поверх старой. Ключ и пароли хранятся только в секретах репозитория: `ANDROID_KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`. Ключ нельзя коммитить в репозиторий.
+
+**Не релизы.** Сборки `Dev build` из GitHub Actions (отладочные APK из артефактов) — рабочие, у них нет номера версии из релизов.
+
+*English summary:* one `VERSION` file drives versionName/versionCode (code = version × 100). First release is 0.1; new features +0.1, fixes-only +0.01. Update `VERSION` and `CHANGELOG.md`, push tag `v<version>`; the `Release` workflow builds signed APKs and publishes the GitHub Release. Never re-release a published version.
+
+---
+
 <div align="center">
 
 # Nira Browser (alpha)
