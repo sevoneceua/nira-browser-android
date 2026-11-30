@@ -18,7 +18,7 @@ Profiles become real, separate sessions.
 - The profile list shows the description as 3 small lines; tap opens the full text. A banner shows which profile is running.
 - Profile language is applied as the browser's accepted languages. Profile time zone is applied experimentally (see limitations).
 - Cookies and sessions are no longer wiped when the browser engine stops.
-- Icon: the sun rays are yellow.
+- New final icon (yellow sun rays, transparent background).
 
 ### Known limitations
 - The Default profile keeps using the old shared storage so existing data stays; custom profiles are isolated.
