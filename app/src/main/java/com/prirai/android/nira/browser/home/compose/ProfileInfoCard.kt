@@ -25,11 +25,13 @@ import androidx.compose.ui.unit.dp
 import com.prirai.android.nira.R
 import com.prirai.android.nira.browser.profile.ExitInfo
 import com.prirai.android.nira.browser.profile.ProfileRuntime
+import com.prirai.android.nira.proxy.GatewayDiagnostics
 import com.prirai.android.nira.proxy.ProxyTester
 import com.prirai.android.nira.proxy.ProxyType
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import java.util.TimeZone
 
@@ -57,6 +59,15 @@ fun ProfileInfoCard(modifier: Modifier = Modifier) {
     var exitDone by remember(p.id) { mutableStateOf(false) }
     var checks by remember(p.id) { mutableStateOf<Map<String, ProxyTester.Result?>>(p.proxies.associate { it.id to null }) }
     var noteOpen by remember { mutableStateOf(false) }
+    var diag by remember { mutableStateOf(GatewayDiagnostics.snapshot()) }
+    if (p.proxies.isNotEmpty()) {
+        LaunchedEffect(p.id) {
+            while (true) {
+                diag = GatewayDiagnostics.snapshot()
+                delay(1000)
+            }
+        }
+    }
 
     // Runs every time the home page of this profile opens.
     LaunchedEffect(p.id) {
@@ -111,6 +122,21 @@ fun ProfileInfoCard(modifier: Modifier = Modifier) {
                         "${i + 1}. ${typeName(pe.type)} ${pe.label}  $mark$active",
                         style = MaterialTheme.typography.bodySmall,
                         color = if (r is ProxyTester.Result.Failed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
+                    )
+                }
+            }
+
+            if (p.proxies.isNotEmpty()) {
+                Text(
+                    stringResource(R.string.np_info_gateway, diag.listen, diag.accepted, diag.opened, diag.failed),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                diag.lastError?.let {
+                    Text(
+                        stringResource(R.string.np_info_gateway_error, it),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.error,
                     )
                 }
             }

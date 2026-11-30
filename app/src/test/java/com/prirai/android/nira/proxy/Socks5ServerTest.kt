@@ -43,6 +43,18 @@ class Socks5ServerTest {
     }
 
     @Test
+    fun listensOnExplicitIpv4Loopback() {
+        val server = Socks5Server { _, _ -> throw AllUpstreamsDownException() }
+        val port = server.start()
+        try {
+            Socket(InetAddress.getByAddress(byteArrayOf(127, 0, 0, 1)), port).use { greet(it) }
+            assertEquals("127.0.0.1:$port", GatewayDiagnostics.snapshot().listen)
+        } finally {
+            server.stop()
+        }
+    }
+
+    @Test
     fun udpAssociateIsRefused() {
         val server = Socks5Server { _, _ -> throw AssertionError("must not connect") }
         val port = server.start()

@@ -27,7 +27,10 @@ class Socks5Server(private val connector: (host: String, port: Int) -> Tunnel) {
     val port: Int get() = server?.localPort ?: -1
 
     fun start(): Int {
-        val s = ServerSocket(0, 128, InetAddress.getLoopbackAddress())
+        // Explicit IPv4 127.0.0.1: getLoopbackAddress() may be ::1 on Android, which the engine
+        // (configured with 127.0.0.1) cannot reach.
+        val s = ServerSocket(0, 128, InetAddress.getByAddress(byteArrayOf(127, 0, 0, 1)))
+        GatewayDiagnostics.reset("127.0.0.1:${s.localPort}")
         val ex = Executors.newCachedThreadPool { r -> Thread(r, "nira-socks").apply { isDaemon = true } }
         server = s
         executor = ex
@@ -35,6 +38,7 @@ class Socks5Server(private val connector: (host: String, port: Int) -> Tunnel) {
             while (!s.isClosed) {
                 try {
                     val c = s.accept()
+                    GatewayDiagnostics.accepted.incrementAndGet()
                     ex.execute { handle(c, ex) }
                 } catch (_: IOException) {
                     break
@@ -83,17 +87,26 @@ class Socks5Server(private val connector: (host: String, port: Int) -> Tunnel) {
             tunnel = try {
                 connector(host, port)
             } catch (e: UpstreamException) {
+                GatewayDiagnostics.error((if (e.kind == Kind.TARGET_FAILED) "target: " else "proxy: ") + (e.message ?: e.kind.name))
                 reply(out, if (e.kind == Kind.TARGET_FAILED) 4 else 1)
                 return client.closeQuietly()
+            } catch (e: AllUpstreamsDownException) {
+                GatewayDiagnostics.error("all proxies down: " + (e.message ?: ""))
+                reply(out, 1)
+                return client.closeQuietly()
             } catch (e: IOException) {
+                GatewayDiagnostics.error("io: " + e.javaClass.simpleName)
                 reply(out, 1)
                 return client.closeQuietly()
             }
+            GatewayDiagnostics.opened.incrementAndGet()
             reply(out, 0)
             client.soTimeout = IDLE_MS
             tunnel.setReadTimeout(IDLE_MS)
             relay(client, inp, tunnel, ex)
-        } catch (_: IOException) {
+        } catch (e: Exception) {
+            // never drop a connection silently: record why
+            if (e !is IOException || tunnel == null) GatewayDiagnostics.error("handshake: " + e.javaClass.simpleName)
             tunnel?.close()
             client.closeQuietly()
         }

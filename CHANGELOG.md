@@ -3,6 +3,17 @@
 Release notes for NiraEx. Every published version has a `## <version>` section here; the release
 workflow uses it as the GitHub Release description and fails if it is missing.
 
+## 0.21
+
+Fix release.
+
+### Fixed
+- **Sites did not open through proxies** ("The proxy server refused the connection", and "secure version unavailable" in HTTPS-only mode). The local gateway now listens explicitly on IPv4 `127.0.0.1`; before, it used the platform's "loopback" address, which can be IPv6 `::1` and then cannot be reached by the engine.
+- The gateway no longer drops a connection silently on an unexpected error.
+
+### New
+- The profile page shows a gateway line (address, accepted / opened / failed connections) and the last gateway error, to make connection problems traceable.
+
 ## 0.2
 
 Profiles become real, separate sessions.

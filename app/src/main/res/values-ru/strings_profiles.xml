@@ -70,4 +70,6 @@
     <string name="np_info_device_default">как на устройстве (%1$s)</string>
     <string name="np_info_active">активный</string>
     <string name="np_info_direct">прямое соединение (без прокси)</string>
+    <string name="np_info_gateway">Шлюз %1$s · принято %2$d · открыто %3$d · ошибок %4$d</string>
+    <string name="np_info_gateway_error">Последняя ошибка шлюза: %1$s</string>
 </resources>

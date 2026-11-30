@@ -70,4 +70,6 @@
     <string name="np_info_device_default">device default (%1$s)</string>
     <string name="np_info_active">active</string>
     <string name="np_info_direct">direct connection (no proxy)</string>
+    <string name="np_info_gateway">Gateway %1$s · accepted %2$d · opened %3$d · failed %4$d</string>
+    <string name="np_info_gateway_error">Last gateway error: %1$s</string>
 </resources>
