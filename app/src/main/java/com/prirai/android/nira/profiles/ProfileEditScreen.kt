@@ -72,6 +72,7 @@ internal data class ProxyDraft(
     val username: String = "",
     val password: String = "",
     val method: String = SsMethod.AES_256_GCM.wire,
+    val name: String = "",
 ) {
     fun toEntry() = ProxyEntry(
         id = id,
@@ -81,6 +82,7 @@ internal data class ProxyDraft(
         username = username.ifBlank { null },
         password = password.ifEmpty { null },
         method = if (type == ProxyType.SHADOWSOCKS) method else null,
+        name = name.trim(),
     )
 
     val portValid get() = port.trim().toIntOrNull()?.let { it in 1..65535 } == true
@@ -89,7 +91,6 @@ internal data class ProxyDraft(
 private val EDITABLE_TYPES = listOf(
     ProxyType.SOCKS5, ProxyType.SOCKS4A, ProxyType.HTTP, ProxyType.HTTPS, ProxyType.SHADOWSOCKS,
 )
-private val LANGUAGE_REGEX = Regex("^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})*$")
 private val IPV4_REGEX = Regex("^\\d{1,3}(\\.\\d{1,3}){3}$")
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -117,6 +118,7 @@ internal fun ProfileEditScreen(
                         username = it.username ?: "",
                         password = it.password ?: "",
                         method = it.method ?: SsMethod.AES_256_GCM.wire,
+                        name = it.name,
                     ),
                 )
             }
@@ -137,10 +139,9 @@ internal fun ProfileEditScreen(
                 if (m == null || !m.isAvailable) return context.getString(R.string.np_err_ss_method, n)
             }
         }
-        if (language.isNotBlank() && !LANGUAGE_REGEX.matches(language.trim())) {
-            return context.getString(R.string.np_err_language)
-        }
-        if (timezone.isNotBlank() && timezone.trim() !in java.util.TimeZone.getAvailableIDs()) {
+        if (timezone.isNotBlank() && timezone != BrowserProfile.AUTO_TIMEZONE &&
+            timezone.trim() !in java.util.TimeZone.getAvailableIDs()
+        ) {
             return context.getString(R.string.np_err_timezone)
         }
         return null
@@ -208,20 +209,38 @@ internal fun ProfileEditScreen(
                 minLines = 2,
                 modifier = Modifier.fillMaxWidth(),
             )
-            OutlinedTextField(
-                value = language,
-                onValueChange = { language = it; error = null },
-                label = { Text(stringResource(R.string.np_field_language)) },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth(),
+            val languages = remember { languageOptions(context) }
+            val zones = remember { timezoneOptions(context) }
+            var showLanguage by remember { mutableStateOf(false) }
+            var showZone by remember { mutableStateOf(false) }
+            PickerField(
+                label = stringResource(R.string.np_field_language),
+                value = languages.firstOrNull { it.value == language }?.label ?: language,
+                onClick = { showLanguage = true },
             )
-            OutlinedTextField(
-                value = timezone,
-                onValueChange = { timezone = it; error = null },
-                label = { Text(stringResource(R.string.np_field_timezone)) },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth(),
+            PickerField(
+                label = stringResource(R.string.np_field_timezone),
+                value = zones.firstOrNull { it.value == timezone }?.label ?: timezone,
+                onClick = { showZone = true },
             )
+            if (showLanguage) {
+                OptionPickerDialog(
+                    title = stringResource(R.string.np_field_language),
+                    options = languages,
+                    selected = language,
+                    onSelect = { language = it; showLanguage = false; error = null },
+                    onDismiss = { showLanguage = false },
+                )
+            }
+            if (showZone) {
+                OptionPickerDialog(
+                    title = stringResource(R.string.np_field_timezone),
+                    options = zones,
+                    selected = timezone,
+                    onSelect = { timezone = it; showZone = false; error = null },
+                    onDismiss = { showZone = false },
+                )
+            }
 
             Text(stringResource(R.string.np_section_proxies), style = MaterialTheme.typography.titleMedium)
             Text(
@@ -316,6 +335,13 @@ private fun ProxyCard(
                 }
             }
             OutlinedTextField(
+                value = draft.name,
+                onValueChange = { onChange(draft.copy(name = it)) },
+                label = { Text(stringResource(R.string.np_proxy_name)) },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            OutlinedTextField(
                 value = draft.host,
                 onValueChange = { onChange(draft.copy(host = it)) },
                 label = { Text(stringResource(R.string.np_proxy_host)) },
@@ -385,8 +411,7 @@ private fun ProxyCard(
                         scope.launch {
                             val result = withContext(Dispatchers.IO) { ProxyTester.test(draft.toEntry()) }
                             testResult = when (result) {
-                                is ProxyTester.Result.Ok ->
-                                    context.getString(R.string.np_proxy_test_ok, result.millis.toInt())
+                                is ProxyTester.Result.Ok -> result.summary()
                                 is ProxyTester.Result.Failed ->
                                     context.getString(R.string.np_proxy_test_failed, result.reason)
                             }

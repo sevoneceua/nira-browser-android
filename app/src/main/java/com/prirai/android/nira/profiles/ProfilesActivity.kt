@@ -23,6 +23,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import com.prirai.android.nira.browser.profile.BrowserProfile
 import com.prirai.android.nira.browser.profile.ProfileManager
+import com.prirai.android.nira.proxy.ProxyTester
 
 /**
  * Start screen: the list of profiles. It runs in its own ":profiles" process so it never starts
@@ -34,6 +35,7 @@ class ProfilesActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        handleCloseRequest(intent)
         setContent {
             ProfilesTheme {
                 ProfilesApp(resumeTick.intValue)
@@ -41,9 +43,26 @@ class ProfilesActivity : ComponentActivity() {
         }
     }
 
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleCloseRequest(intent)
+    }
+
     override fun onResume() {
         super.onResume()
         resumeTick.intValue++
+    }
+
+    /** "Close profile" in the browser menu: end the running browser session, stay on the list. */
+    private fun handleCloseRequest(intent: android.content.Intent?) {
+        if (intent?.getBooleanExtra(EXTRA_CLOSE_PROFILE, false) != true) return
+        intent.removeExtra(EXTRA_CLOSE_PROFILE)
+        ProfileLauncher.closeRunning(this) { resumeTick.intValue++ }
+    }
+
+    companion object {
+        const val EXTRA_CLOSE_PROFILE = "close_profile"
     }
 }
 
@@ -133,7 +152,18 @@ private fun ProfilesApp(resumeTick: Int) {
     launchTarget?.let { (target, replace) ->
         LaunchCheckDialog(
             profile = target,
-            onProceed = { launchTarget = null; ProfileLauncher.start(activity, target, replace) },
+            onProceed = { results ->
+                var p = target
+                if (p.timezone == BrowserProfile.AUTO_TIMEZONE) {
+                    // time zone of the exit IP of the first working proxy
+                    val tz = p.proxies.firstNotNullOfOrNull {
+                        (results[it.id] as? ProxyTester.Result.Ok)?.geo?.timezone?.takeIf { z -> z.isNotBlank() }
+                    }
+                    if (tz != null) p = p.copy(detectedTimezone = tz)
+                }
+                launchTarget = null
+                ProfileLauncher.start(activity, p, replace)
+            },
             onCancel = { launchTarget = null },
         )
     }

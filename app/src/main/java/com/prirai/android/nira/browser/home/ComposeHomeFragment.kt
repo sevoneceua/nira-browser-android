@@ -544,6 +544,33 @@ class ComposeHomeFragment : Fragment() {
         viewModel.loadBookmarks()
         viewModel.loadJumpBackInHistory()
         updateToolbarStyling()
+        // The tab tray shows thumbnails of web pages; the profile page is native UI, so render it.
+        view?.postDelayed({ captureHomeThumbnail() }, 2500)
+        view?.postDelayed({ captureHomeThumbnail() }, 7000)
+    }
+
+    private fun captureHomeThumbnail() {
+        val v = view ?: return
+        if (!isAdded || v.width <= 0 || v.height <= 0) return
+        val tab = components.store.state.selectedTab ?: return
+        if (tab.content.url != "about:homepage") return
+        try {
+            val bg = android.util.TypedValue()
+            requireContext().theme.resolveAttribute(android.R.attr.colorBackground, bg, true)
+            val full = android.graphics.Bitmap.createBitmap(v.width, v.height, android.graphics.Bitmap.Config.ARGB_8888)
+            val canvas = android.graphics.Canvas(full)
+            canvas.drawColor(bg.data)
+            v.draw(canvas)
+            val w = 480
+            val h = (w.toFloat() * v.height / v.width).toInt().coerceAtLeast(1)
+            val thumb = android.graphics.Bitmap.createScaledBitmap(full, w, h, true)
+            full.recycle()
+            components.store.dispatch(
+                mozilla.components.browser.state.action.ContentAction.UpdateThumbnailAction(tab.id, thumb),
+            )
+        } catch (_: Throwable) {
+            // a missing thumbnail is cosmetic only
+        }
     }
 
     private fun updateToolbarStyling() {

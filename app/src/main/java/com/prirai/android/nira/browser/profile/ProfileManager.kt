@@ -86,6 +86,7 @@ class ProfileManager(private val context: Context) {
         private const val F_LAST_LAUNCHED = "lastLaunchedAt"
         private const val F_LANGUAGE = "language"
         private const val F_TIMEZONE = "timezone"
+        private const val F_DETECTED_TZ = "detectedTimezone"
 
         /** Proxy passwords are written only as Keystore-encrypted tokens, never in plain text. */
         private fun List<ProxyEntry>.toJsonArray(): JSONArray {
@@ -100,6 +101,7 @@ class ProfileManager(private val context: Context) {
                         put("username", p.username ?: "")
                         put("password", p.password?.takeIf { it.isNotEmpty() }?.let { SecretBox.encrypt(it) } ?: "")
                         put("method", p.method ?: "")
+                        put("name", p.name)
                     },
                 )
             }
@@ -120,6 +122,7 @@ class ProfileManager(private val context: Context) {
                     username = o.optString("username").ifEmpty { null },
                     password = o.optString("password").takeIf { it.isNotEmpty() }?.let { SecretBox.decrypt(it) },
                     method = o.optString("method").ifEmpty { null },
+                    name = o.optString("name", ""),
                 )
             }
             return out
@@ -131,6 +134,7 @@ class ProfileManager(private val context: Context) {
             put(F_LAST_LAUNCHED, p.lastLaunchedAt)
             put(F_LANGUAGE, p.language)
             put(F_TIMEZONE, p.timezone)
+            put(F_DETECTED_TZ, p.detectedTimezone)
         }
 
         private fun JSONObject.readExtras(base: BrowserProfile): BrowserProfile = base.copy(
@@ -139,6 +143,7 @@ class ProfileManager(private val context: Context) {
             lastLaunchedAt = optLong(F_LAST_LAUNCHED, 0L),
             language = optString(F_LANGUAGE, ""),
             timezone = optString(F_TIMEZONE, ""),
+            detectedTimezone = optString(F_DETECTED_TZ, ""),
         )
 
         private fun BrowserProfile.toJson(): JSONObject = JSONObject().apply {

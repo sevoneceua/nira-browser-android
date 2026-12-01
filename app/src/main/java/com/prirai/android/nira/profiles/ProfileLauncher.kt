@@ -56,6 +56,19 @@ object ProfileLauncher {
         }, 700)
     }
 
+    /**
+     * Ends the running browser session. The browser saved its tabs when it went to the
+     * background; a short delay lets that finish before the processes are ended.
+     */
+    fun closeRunning(context: Context, onDone: () -> Unit) {
+        val app = context.applicationContext
+        Handler(Looper.getMainLooper()).postDelayed({
+            killBrowserProcesses(app)
+            runCatching { File(app.filesDir, ProfileRuntime.RUNNING_FILE).delete() }
+            onDone()
+        }, 900)
+    }
+
     /** Ends the main process and the engine's child processes; keeps this (list) process. */
     private fun killBrowserProcesses(context: Context) {
         val am = context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager

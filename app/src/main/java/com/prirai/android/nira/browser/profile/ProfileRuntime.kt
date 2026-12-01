@@ -6,6 +6,9 @@ import android.os.Bundle
 import android.os.Process
 import com.prirai.android.nira.proxy.AllUpstreamsDownException
 import com.prirai.android.nira.proxy.GeckoProxyPrefs
+import com.prirai.android.nira.proxy.GeoInfo
+import com.prirai.android.nira.proxy.GeoLookup
+import com.prirai.android.nira.proxy.Tunnel
 import com.prirai.android.nira.proxy.PoolEvent
 import com.prirai.android.nira.proxy.ProfileGateway
 import com.prirai.android.nira.proxy.Socks5Server
@@ -17,7 +20,6 @@ import org.mozilla.geckoview.GeckoRuntimeSettings
 import java.io.File
 import java.net.InetSocketAddress
 import java.net.Socket
-import java.util.Locale
 
 /** Live state of the running profile's proxy chain, for the profile page. */
 data class GatewayStatus(
@@ -26,10 +28,6 @@ data class GatewayStatus(
     val allDown: Boolean = false,
     val lastSwitch: String? = null,
 )
-
-data class ExitInfo(val ip: String, val countryCode: String) {
-    val country: String get() = Locale("", countryCode).displayCountry.ifBlank { countryCode }
-}
 
 /**
  * The profile this (main) process runs. One process = one profile: the profile is chosen before
@@ -112,9 +110,10 @@ object ProfileRuntime {
         (context as? ProfileContext)?.let {
             builder.arguments(arrayOf("-profile", it.geckoProfileDir().absolutePath))
         }
-        if (p.timezone.isNotBlank()) {
+        val tz = p.effectiveTimezone
+        if (tz.isNotBlank()) {
             // Experiment: Gecko reads TZ from its environment at startup.
-            builder.extras(Bundle().apply { putString("env0", "TZ=${p.timezone.trim()}") })
+            builder.extras(Bundle().apply { putString("env0", "TZ=${tz.trim()}") })
         }
     }
 
@@ -125,35 +124,25 @@ object ProfileRuntime {
     }
 
     /**
-     * Exit IP and country as seen from outside, fetched through the profile's own proxy chain
-     * (or directly if the profile intentionally has no proxy). Blocking: call off the main thread.
+     * Exit IP, country, time zone and coordinates as seen from outside, looked up through the
+     * profile's own proxy chain (or directly if the profile intentionally has no proxy).
+     * Blocking: call off the main thread.
      */
-    fun fetchExitInfo(): ExitInfo? {
+    fun fetchGeo(): GeoInfo? {
         val p = profile ?: return null
         if (denyServer != null) return null
-        val host = "cp.cloudflare.com"
-        val request = "GET /cdn-cgi/trace HTTP/1.1\r\nHost: $host\r\nConnection: close\r\n\r\n".toByteArray()
         return try {
-            val text = if (p.proxies.isNotEmpty()) {
+            if (p.proxies.isNotEmpty()) {
                 val pool = gateway?.pool ?: return null
-                pool.connect(host, 80).use { t ->
-                    t.setReadTimeout(8000)
-                    t.output.write(request)
-                    t.output.flush()
-                    t.input.readBytes().toString(Charsets.ISO_8859_1)
-                }
+                GeoLookup.lookup { host, port -> pool.connect(host, port) }
             } else {
-                Socket().use { s ->
-                    s.connect(InetSocketAddress(host, 80), 8000)
+                GeoLookup.lookup { host, port ->
+                    val s = Socket()
+                    s.connect(InetSocketAddress(host, port), 8000)
                     s.soTimeout = 8000
-                    s.getOutputStream().write(request)
-                    s.getOutputStream().flush()
-                    s.getInputStream().readBytes().toString(Charsets.ISO_8859_1)
+                    Tunnel(s.getInputStream(), s.getOutputStream(), s)
                 }
             }
-            val map = text.lines().mapNotNull { l -> l.split('=', limit = 2).takeIf { it.size == 2 }?.let { it[0] to it[1].trim() } }.toMap()
-            val ip = map["ip"] ?: return null
-            ExitInfo(ip, map["loc"] ?: "")
         } catch (_: Exception) {
             null
         }

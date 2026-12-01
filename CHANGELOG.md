@@ -3,6 +3,18 @@
 Release notes for NiraEx. Every published version has a `## <version>` section here; the release
 workflow uses it as the GitHub Release description and fails if it is missing.
 
+## 0.3
+
+### New
+- **"Close profile"** in the browser menu: ends the session (tabs are saved) and returns to the profile list.
+- **The profile page is always the first tab.** It is a real tab; if it was closed, it is created again the next time the profile starts and put first.
+- **Tab tray thumbnail** for the profile page (it used to be blank).
+- **Proxy names.** Every proxy can have an optional name; shown as "Name (host:port)".
+- **Language and time zone pickers** (searchable lists). Time zone can be a UTC offset, an IANA zone, the device's, or **by proxy**: the zone of the exit IP is detected when the profile starts.
+- **Proxy check shows exit IP, country and time zone** (and ping), in the editor, the launch check and the profile page. Uses plain-HTTP lookups through each proxy (ip-api.com, fallback Cloudflare trace).
+- **Clear cookies** from the browser menu of a running profile.
+- `TODO.md`: the list of what is still planned.
+
 ## 0.21
 
 Fix release.

@@ -23,10 +23,24 @@ data class BrowserProfile(
     val lastLaunchedAt: Long = 0L,
     /** BCP-47 language tag the profile should present, e.g. "ru-RU"; empty = device default. */
     val language: String = "",
-    /** IANA time zone id, e.g. "Europe/Kyiv"; empty = device default. */
+    /**
+     * IANA time zone id, e.g. "Europe/Kyiv"; empty = device default; "auto" = the time zone of
+     * the proxy's exit IP (see [detectedTimezone]).
+     */
     val timezone: String = "",
+    /** Time zone found for the exit IP at the last launch; used when [timezone] is "auto". */
+    val detectedTimezone: String = "",
 ) {
+    /** The time zone the engine should present, or empty for the device's own. */
+    val effectiveTimezone: String get() = when (timezone) {
+        "" -> ""
+        AUTO_TIMEZONE -> detectedTimezone
+        else -> timezone
+    }
+
     companion object {
+        const val AUTO_TIMEZONE = "auto"
+
         /**
          * The default profile that exists for all users
          * Replaces the old "Normal" mode

@@ -416,7 +416,38 @@ class BrowserApp : Application(), coil.ImageLoaderFactory {
                     .periodicallyInForeground(interval = 30, unit = TimeUnit.SECONDS)
                     .whenGoingToBackground()
                     .whenSessionsChange()
+                ensureProfileHomeTab()
             }
+        }
+    }
+
+    /**
+     * The profile page (about:homepage) is always the first tab: created when missing (also when
+     * the user closed it in the previous session) and moved to the front otherwise.
+     */
+    private fun ensureProfileHomeTab() {
+        val store = components.store
+        val normal = store.state.tabs.filter { !it.content.private }
+        val home = normal.firstOrNull { it.content.url == "about:homepage" }
+        if (home == null) {
+            val profile = com.prirai.android.nira.browser.profile.ProfileRuntime.profile
+            val contextId = profile?.let {
+                com.prirai.android.nira.browser.profile.BrowserProfile.contextIdFor(profile = it, isPrivate = false)
+            }
+            val id = components.tabsUseCases.addTab.invoke(
+                url = "about:homepage",
+                selectTab = normal.isEmpty(),
+                contextId = contextId,
+            )
+            normal.firstOrNull()?.let { first ->
+                store.dispatch(
+                    mozilla.components.browser.state.action.TabListAction.MoveTabsAction(listOf(id), first.id, false),
+                )
+            }
+        } else if (normal.first().id != home.id) {
+            store.dispatch(
+                mozilla.components.browser.state.action.TabListAction.MoveTabsAction(listOf(home.id), normal.first().id, false),
+            )
         }
     }
 

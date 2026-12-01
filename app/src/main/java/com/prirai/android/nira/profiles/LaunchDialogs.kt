@@ -61,7 +61,11 @@ internal fun SwitchProfileDialog(
  * as at least one proxy works; if none does, the profile is NOT launched (fail closed).
  */
 @Composable
-internal fun LaunchCheckDialog(profile: BrowserProfile, onProceed: () -> Unit, onCancel: () -> Unit) {
+internal fun LaunchCheckDialog(
+    profile: BrowserProfile,
+    onProceed: (Map<String, ProxyTester.Result?>) -> Unit,
+    onCancel: () -> Unit,
+) {
     var attempt by remember { mutableIntStateOf(0) }
     var results by remember { mutableStateOf<Map<String, ProxyTester.Result?>>(emptyMap()) }
 
@@ -83,7 +87,7 @@ internal fun LaunchCheckDialog(profile: BrowserProfile, onProceed: () -> Unit, o
     LaunchedEffect(done, anyOk) {
         if (done && anyOk) {
             delay(600)
-            onProceed()
+            onProceed(results)
         }
     }
 
@@ -94,15 +98,15 @@ internal fun LaunchCheckDialog(profile: BrowserProfile, onProceed: () -> Unit, o
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 profile.proxies.forEachIndexed { i, p ->
                     val r = results[p.id]
-                    Row {
+                    Column {
                         Text(
-                            "${i + 1}. ${typeLabel(p.type)} ${p.label}  ",
+                            "${i + 1}. ${typeLabel(p.type)} ${p.displayName}",
                             style = MaterialTheme.typography.bodyMedium,
                         )
                         Text(
                             when (r) {
                                 null -> stringResource(R.string.np_check_checking)
-                                is ProxyTester.Result.Ok -> "✓ ${r.millis} ms"
+                                is ProxyTester.Result.Ok -> r.summary()
                                 is ProxyTester.Result.Failed -> "✗ ${r.reason}"
                             },
                             style = MaterialTheme.typography.bodyMedium,

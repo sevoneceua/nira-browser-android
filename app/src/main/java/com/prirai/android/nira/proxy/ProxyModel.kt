@@ -19,8 +19,13 @@ data class ProxyEntry(
     val password: String? = null,
     /** Shadowsocks cipher, e.g. "aes-256-gcm". */
     val method: String? = null,
+    /** Optional human-friendly name, to tell many similar addresses apart. */
+    val name: String = "",
 ) {
     val label: String get() = "$host:$port"
+
+    /** "Name (host:port)" when a name is set, otherwise just "host:port". */
+    val displayName: String get() = if (name.isBlank()) label else "${name.trim()} ($label)"
 
     /** Never print credentials. */
     override fun toString() = "ProxyEntry($id, $type, $host:$port)"

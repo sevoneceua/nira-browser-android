@@ -23,7 +23,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.prirai.android.nira.R
-import com.prirai.android.nira.browser.profile.ExitInfo
+import com.prirai.android.nira.proxy.GeoInfo
+import com.prirai.android.nira.profiles.summaryText
+import com.prirai.android.nira.browser.profile.BrowserProfile
 import com.prirai.android.nira.browser.profile.ProfileRuntime
 import com.prirai.android.nira.proxy.GatewayDiagnostics
 import com.prirai.android.nira.proxy.ProxyTester
@@ -55,7 +57,7 @@ fun ProfileInfoCard(modifier: Modifier = Modifier) {
     val p = profile ?: return
     val status by ProfileRuntime.status.collectAsState()
 
-    var exit by remember(p.id) { mutableStateOf<ExitInfo?>(null) }
+    var exit by remember(p.id) { mutableStateOf<GeoInfo?>(null) }
     var exitDone by remember(p.id) { mutableStateOf(false) }
     var checks by remember(p.id) { mutableStateOf<Map<String, ProxyTester.Result?>>(p.proxies.associate { it.id to null }) }
     var noteOpen by remember { mutableStateOf(false) }
@@ -74,7 +76,7 @@ fun ProfileInfoCard(modifier: Modifier = Modifier) {
         exitDone = false
         checks = p.proxies.associate { it.id to null }
         coroutineScope {
-            val exitJob = async(Dispatchers.IO) { ProfileRuntime.fetchExitInfo() }
+            val exitJob = async(Dispatchers.IO) { ProfileRuntime.fetchGeo() }
             val proxyJobs = p.proxies.map { pe -> async(Dispatchers.IO) { pe.id to ProxyTester.test(pe) } }
             proxyJobs.forEach { j ->
                 val (id, r) = j.await()
@@ -100,7 +102,7 @@ fun ProfileInfoCard(modifier: Modifier = Modifier) {
             InfoLine(
                 stringResource(R.string.np_info_country),
                 when {
-                    exit != null -> "${exit!!.country} (${exit!!.countryCode})"
+                    exit != null -> exit!!.countryLabel()
                     exitDone -> stringResource(R.string.np_info_unavailable)
                     else -> stringResource(R.string.np_info_loading)
                 },
@@ -114,12 +116,12 @@ fun ProfileInfoCard(modifier: Modifier = Modifier) {
                     val r = checks[pe.id]
                     val mark = when (r) {
                         null -> "…"
-                        is ProxyTester.Result.Ok -> "✓ ${r.millis} ms"
+                        is ProxyTester.Result.Ok -> r.summaryText()
                         is ProxyTester.Result.Failed -> "✗ ${r.reason}"
                     }
                     val active = if (status.currentProxyId == pe.id) "  ● " + stringResource(R.string.np_info_active) else ""
                     Text(
-                        "${i + 1}. ${typeName(pe.type)} ${pe.label}  $mark$active",
+                        "${i + 1}. ${typeName(pe.type)} ${pe.displayName}  $mark$active",
                         style = MaterialTheme.typography.bodySmall,
                         color = if (r is ProxyTester.Result.Failed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
                     )
@@ -143,7 +145,12 @@ fun ProfileInfoCard(modifier: Modifier = Modifier) {
 
             InfoLine(
                 stringResource(R.string.np_info_timezone),
-                p.timezone.ifBlank { stringResource(R.string.np_info_device_default, TimeZone.getDefault().id) },
+                when (p.timezone) {
+                    "" -> stringResource(R.string.np_info_device_default, TimeZone.getDefault().id)
+                    BrowserProfile.AUTO_TIMEZONE ->
+                        stringResource(R.string.np_tz_auto_value, p.detectedTimezone.ifBlank { "?" })
+                    else -> p.timezone
+                },
             )
             InfoLine(
                 stringResource(R.string.np_info_language),
@@ -178,4 +185,10 @@ private fun InfoLine(label: String, value: String) {
         Text("$label:", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Text(value, style = MaterialTheme.typography.bodySmall)
     }
+}
+
+private fun GeoInfo.countryLabel(): String {
+    val name = java.util.Locale("", countryCode).displayCountry.ifBlank { country }
+    val place = if (city.isNotBlank()) "$name, $city" else name
+    return if (countryCode.isBlank()) place else "$place ($countryCode)"
 }

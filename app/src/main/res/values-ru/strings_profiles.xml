@@ -72,4 +72,13 @@
     <string name="np_info_direct">прямое соединение (без прокси)</string>
     <string name="np_info_gateway">Шлюз %1$s · принято %2$d · открыто %3$d · ошибок %4$d</string>
     <string name="np_info_gateway_error">Последняя ошибка шлюза: %1$s</string>
+    <string name="np_proxy_name">Название (необязательно)</string>
+    <string name="np_tz_auto">По прокси (определяется по выходному IP при запуске)</string>
+    <string name="np_tz_auto_value">по прокси: %1$s</string>
+    <string name="np_search">Поиск</string>
+    <string name="np_menu_close_profile">Закрыть профиль</string>
+    <string name="np_menu_clear_cookies">Очистить cookies профиля</string>
+    <string name="np_clear_cookies_title">Очистить cookies?</string>
+    <string name="np_clear_cookies_text">Все cookies профиля «%1$s» будут удалены, вы выйдете из аккаунтов на сайтах.</string>
+    <string name="np_clear_cookies_done">Cookies удалены</string>
 </resources>

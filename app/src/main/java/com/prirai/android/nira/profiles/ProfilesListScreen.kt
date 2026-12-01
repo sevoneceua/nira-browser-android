@@ -162,7 +162,7 @@ private fun ProfileRow(
                         text = if (proxies.isEmpty()) {
                             stringResource(R.string.np_no_proxy)
                         } else {
-                            proxies.first().label + if (proxies.size > 1) "  +${proxies.size - 1}" else ""
+                            proxies.first().displayName + if (proxies.size > 1) "  +${proxies.size - 1}" else ""
                         },
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -178,7 +178,7 @@ private fun ProfileRow(
                     Column {
                         proxies.forEachIndexed { i, p ->
                             Text(
-                                text = "${i + 1}. ${typeLabel(p.type)}  ${p.label}",
+                                text = "${i + 1}. ${typeLabel(p.type)}  ${p.displayName}",
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )

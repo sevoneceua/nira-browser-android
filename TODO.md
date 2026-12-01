@@ -1,0 +1,25 @@
+# NiraEx: what is planned (ToDo)
+
+What is already done is in [CHANGELOG.md](CHANGELOG.md). This file lists what is still ahead;
+items move to the changelog when a version is published (see "Publishing rules" in README.md).
+
+## Next: 0.4 — identity (fingerprint) and location
+- [ ] Built-in "identity" WebExtension (content script + native messaging) as the carrier for the items below
+- [ ] **Geolocation = the proxy's location.** Sites that ask for the position get the exit-IP coordinates, answered as if the user had allowed it
+- [ ] User-Agent, browser version, OS / platform, device type and name (consistent sets)
+- [ ] 20-30 realistic ready-made profile templates, selectable and editable (ixBrowser-style)
+- [ ] Fingerprint configuration like ixBrowser: language, time zone, resolution/screen, WebRTC mode, WebGL / canvas / audio, fonts, hardware concurrency, Do-Not-Track, media devices
+- [ ] Consistency checker (no contradicting values) and "what sites see" check
+- [ ] Random fingerprint from a template on each launch (optional)
+
+## Later
+- [ ] uBlock Origin built in and on by default; switch off per site
+- [ ] Install extensions from the profile list screen (AMO / XPI), per-profile extension sets
+- [ ] Cookie manager in the profile settings: view, edit, delete, import/export (clearing from inside a running profile is done)
+- [ ] Backup / restore of all or selected profiles to a file (optionally encrypted), moving to another device
+- [ ] Move profiles to microSD (archive on card, work on internal storage); cache limits per profile
+- [ ] Profile groups, tags, search, duplicate profile, batch proxy import
+- [ ] Remaining isolation: tab groups and a few app-wide settings are still shared between profiles
+- [ ] Sync between devices (Syncthing or a marker service) — to be designed last
+- [ ] Proxy hardening: authentication on the local gateway, Xray / SS2022 / VLESS upstream (placeholder exists)
+- [ ] Timezone: verify on devices that the engine really takes it (experimental in 0.3)

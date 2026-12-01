@@ -1006,6 +1006,31 @@ class BrowserFragment : BaseBrowserFragment(), UserInteractionHandler {
                 }
             )
         )
+        menuItems.add(
+            com.prirai.android.nira.components.menu.Material3BrowserMenu.MenuItem.Action(
+                id = "clear_cookies",
+                title = getString(R.string.np_menu_clear_cookies),
+                iconRes = R.drawable.ic_profile,
+                onClick = {
+                    com.prirai.android.nira.profiles.ProfileCookies.confirmAndClear(requireContext())
+                }
+            )
+        )
+        menuItems.add(
+            com.prirai.android.nira.components.menu.Material3BrowserMenu.MenuItem.Action(
+                id = "close_profile",
+                title = getString(R.string.np_menu_close_profile),
+                iconRes = R.drawable.ic_profile,
+                onClick = {
+                    // Back to the profile list and end this session (its tabs are saved).
+                    startActivity(
+                        android.content.Intent(requireContext(), com.prirai.android.nira.profiles.ProfilesActivity::class.java)
+                            .putExtra(com.prirai.android.nira.profiles.ProfilesActivity.EXTRA_CLOSE_PROFILE, true)
+                            .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_CLEAR_TASK)
+                    )
+                }
+            )
+        )
 
         // New Tab & Private Tab
         menuItems.add(
