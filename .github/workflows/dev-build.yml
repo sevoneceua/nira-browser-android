@@ -23,7 +23,16 @@ jobs:
       - uses: gradle/actions/setup-gradle@v5
 
       - name: Unit tests
-        run: ./gradlew testDebugUnitTest --stacktrace
+        run: |
+          set +e
+          ./gradlew testDebugUnitTest --stacktrace > build.log 2>&1
+          code=$?
+          if [ $code -ne 0 ]; then
+            # surface the compiler / test errors as a check annotation (readable through the API)
+            msg=$(grep -E '^e: |^w: .*error|FAILED|What went wrong|Execution failed|Caused by' -A2 build.log | head -60 | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')
+            echo "::error title=Gradle failure::$msg"
+          fi
+          exit $code
 
       - name: Upload test reports
         if: always()
