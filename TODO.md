@@ -5,7 +5,7 @@ items move to the changelog when a version is published (see "Publishing rules" 
 
 ## Next: 0.4 — identity (fingerprint) and location
 - [ ] Built-in "identity" WebExtension (content script + native messaging) as the carrier for the items below
-- [ ] **Geolocation = the proxy's location.** Sites that ask for the position get the exit-IP coordinates, answered as if the user had allowed it
+- [ ] **Geolocation = the proxy's location** (until then geolocation is switched off, since 0.31). Sites that ask for the position get the exit-IP coordinates, answered as if the user had allowed it
 - [ ] User-Agent, browser version, OS / platform, device type and name (consistent sets)
 - [ ] 20-30 realistic ready-made profile templates, selectable and editable (ixBrowser-style)
 - [ ] Fingerprint configuration like ixBrowser: language, time zone, resolution/screen, WebRTC mode, WebGL / canvas / audio, fonts, hardware concurrency, Do-Not-Track, media devices

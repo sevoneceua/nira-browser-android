@@ -3,6 +3,13 @@
 Release notes for NiraEx. Every published version has a `## <version>` section here; the release
 workflow uses it as the GitHub Release description and fails if it is missing.
 
+## 0.31
+
+Privacy fix.
+
+### Fixed
+- **The phone's real location can no longer be shared with websites.** Geolocation is switched off in every profile, so a site that asks for the position gets nothing (no prompt, no GPS). Answering with the proxy's location is planned for 0.4.
+
 ## 0.3
 
 ### New

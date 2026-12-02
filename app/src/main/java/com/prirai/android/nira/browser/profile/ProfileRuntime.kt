@@ -57,6 +57,9 @@ object ProfileRuntime {
     private val persistencePrefs: Map<String, Any> = mapOf(
         "privacy.clearOnShutdown.cookies" to false,
         "privacy.clearOnShutdown.sessions" to false,
+        // Privacy: never expose the phone's real location. Websites get no geolocation API until
+        // the proxy-location answer (planned) is in place.
+        "geo.enabled" to false,
     )
 
     /** Called once when Components is created: picks the profile, starts its gateway, returns the storage context. */
