@@ -51,11 +51,19 @@ jobs:
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASS: ${{ secrets.KEY_PASSWORD }}
         run: |
+          set +e
           ./gradlew assembleRelease --stacktrace \
             -Pandroid.injected.signing.store.file="$RUNNER_TEMP/niraex.jks" \
             -Pandroid.injected.signing.store.password="$KS_PASS" \
             -Pandroid.injected.signing.key.alias="$KEY_ALIAS" \
-            -Pandroid.injected.signing.key.password="$KEY_PASS"
+            -Pandroid.injected.signing.key.password="$KEY_PASS" > build.log 2>&1
+          code=$?
+          if [ $code -ne 0 ]; then
+            # surface the errors as a check annotation (readable through the API)
+            msg=$(grep -E '^e: |Error:|error:|FAILED|What went wrong|Execution failed|Caused by|Missing class|R8' -A3 build.log | grep -v -E 'KS_PASS|KEY_PASS|password' | head -80 | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')
+            echo "::error title=Gradle failure::$msg"
+          fi
+          exit $code
 
       - name: Collect release files
         run: |
