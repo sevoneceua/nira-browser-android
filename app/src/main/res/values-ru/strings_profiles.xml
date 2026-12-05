@@ -81,4 +81,26 @@
     <string name="np_clear_cookies_title">Очистить cookies?</string>
     <string name="np_clear_cookies_text">Все cookies профиля «%1$s» будут удалены, вы выйдете из аккаунтов на сайтах.</string>
     <string name="np_clear_cookies_done">Cookies удалены</string>
+    <string name="np_chk_title">Расширенная проверка приватности</string>
+    <string name="np_chk_refresh">Обновить</string>
+    <string name="np_chk_running">Проверяю через этот профиль… (до минуты)</string>
+    <string name="np_chk_failed">Проверка не завершилась: %1$s</string>
+    <string name="np_chk_summary">Хорошо: %1$d · предупреждений: %2$d · проблем: %3$d</string>
+    <string name="np_chk_ip">IP</string>
+    <string name="np_chk_same_ip">Тот же IP, что в нашей проверке</string>
+    <string name="np_chk_same_ip_note">Тестовый сайт видит другой адрес, чем наша проверка через прокси: проверьте цепочку прокси.</string>
+    <string name="np_chk_isp">Провайдер</string>
+    <string name="np_chk_proxy">Proxy / VPN определён</string>
+    <string name="np_chk_webrtc">WebRTC</string>
+    <string name="np_chk_webrtc_note">Утечка: WebRTC показывает адрес, отличный от IP</string>
+    <string name="np_chk_dns">DNS-серверы</string>
+    <string name="np_chk_dns_note">Всего %1$d; проверьте страну и провайдера на утечку DNS</string>
+    <string name="np_chk_timezone">Часовой пояс (IP / браузер)</string>
+    <string name="np_chk_timezone_note">Часовой пояс браузера не совпадает с IP</string>
+    <string name="np_chk_language">Язык</string>
+    <string name="np_chk_browser">Браузер / ОС</string>
+    <string name="np_chk_screen">Экран, касание</string>
+    <string name="np_chk_gpu">Видеокарта</string>
+    <string name="np_chk_bot">Автоматизация определена</string>
+    <string name="np_chk_authenticity">Аутентичность отпечатка</string>
 </resources>

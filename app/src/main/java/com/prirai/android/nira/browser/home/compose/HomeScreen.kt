@@ -235,6 +235,9 @@ fun HomeScreen(
                     item {
                         ProfileInfoCard()
                     }
+                    item {
+                        PrivacyCheckSection(modifier = Modifier.padding(top = 12.dp))
+                    }
                 }
             }
 

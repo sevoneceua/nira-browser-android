@@ -3,6 +3,12 @@
 Release notes for NiraEx. Every published version has a `## <version>` section here; the release
 workflow uses it as the GitHub Release description and fails if it is missing.
 
+## 0.4
+
+### New
+- **Extended privacy check on the profile start page**, under the profile card (which stays on top). When the browser starts, the engine opens BrowserScan in a hidden tab through the profile's own proxy and fingerprint, and a built-in extension passes the result to the page: IP and place, same-IP check against our own lookup, provider, proxy/VPN detection, WebRTC leak, DNS servers, time zone (IP vs browser), language, browser/OS, screen, video card, automation detection and fingerprint authenticity, with OK / warning / problem colours. "Refresh" runs it again. (It reads a third-party page, so it can stop working if that site changes.)
+- **The start page is pinned.** Anything opened from it (address bar, search, bookmark, link) opens in a new tab; the start page stays. Works in every profile and in the default one.
+
 ## 0.31
 
 Privacy fix.

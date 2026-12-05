@@ -50,6 +50,10 @@ object ProfileRuntime {
     @Volatile private var denyServer: Socks5Server? = null
     @Volatile private var gatewayPort: Int = 0
 
+    /** Exit IP found by our own lookup (compared with what BrowserScan sees). */
+    @Volatile var lastKnownExitIp: String? = null
+        private set
+
     private val _status = MutableStateFlow(GatewayStatus())
     val status: StateFlow<GatewayStatus> = _status.asStateFlow()
 
@@ -137,7 +141,7 @@ object ProfileRuntime {
         return try {
             if (p.proxies.isNotEmpty()) {
                 val pool = gateway?.pool ?: return null
-                GeoLookup.lookup { host, port -> pool.connect(host, port) }
+                GeoLookup.lookup { host, port -> pool.connect(host, port) }?.also { lastKnownExitIp = it.ip }
             } else {
                 GeoLookup.lookup { host, port ->
                     val s = Socket()

@@ -373,6 +373,10 @@ open class Components(private val applicationContext: Context) {
                         // observes them. Guarded by the `nira.tabs.profile.defaultMigrate`
                         // pref so it self-disables after the first successful run.
                         defaultProfileTabMigration,
+                        // Pins the start page: loads started from it open in a new tab
+                        com.prirai.android.nira.browser.tabs.StartPageLockMiddleware { url, contextId ->
+                            tabsUseCases.addTab(url = url, selectTab = true, contextId = contextId)
+                        },
                         downloadConfirmationMiddleware,
                         DownloadMiddleware(
                             applicationContext,

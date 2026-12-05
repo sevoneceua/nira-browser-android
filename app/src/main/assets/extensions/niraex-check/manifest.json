@@ -1,0 +1,27 @@
+{
+  "manifest_version": 2,
+  "name": "NiraEx Privacy Check",
+  "short_name": "NiraExCheck",
+  "description": "Reads the BrowserScan result page that the app loads in a hidden tab and passes the numbers to the profile start page.",
+  "version": "1.0.0",
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "niraex-check@niraex.local"
+    }
+  },
+  "permissions": [
+    "nativeMessaging"
+  ],
+  "background": {
+    "scripts": ["background.js"],
+    "persistent": true
+  },
+  "content_scripts": [
+    {
+      "matches": ["*://browserscan.net/*", "*://*.browserscan.net/*"],
+      "js": ["bs-extract.js", "content.js"],
+      "run_at": "document_idle",
+      "all_frames": false
+    }
+  ]
+}

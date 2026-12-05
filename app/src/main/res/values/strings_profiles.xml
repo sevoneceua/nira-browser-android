@@ -81,4 +81,26 @@
     <string name="np_clear_cookies_title">Clear cookies?</string>
     <string name="np_clear_cookies_text">All cookies of profile “%1$s” will be deleted; you will be signed out of sites.</string>
     <string name="np_clear_cookies_done">Cookies cleared</string>
+    <string name="np_chk_title">Extended privacy check</string>
+    <string name="np_chk_refresh">Refresh</string>
+    <string name="np_chk_running">Checking through this profile… (can take up to a minute)</string>
+    <string name="np_chk_failed">The check did not finish: %1$s</string>
+    <string name="np_chk_summary">OK: %1$d · warnings: %2$d · problems: %3$d</string>
+    <string name="np_chk_ip">IP</string>
+    <string name="np_chk_same_ip">Same IP as our own lookup</string>
+    <string name="np_chk_same_ip_note">The test site sees a different address than our lookup through the proxy: check the proxy chain.</string>
+    <string name="np_chk_isp">Provider</string>
+    <string name="np_chk_proxy">Proxy / VPN detected</string>
+    <string name="np_chk_webrtc">WebRTC</string>
+    <string name="np_chk_webrtc_note">Leak: WebRTC shows a different address than the IP</string>
+    <string name="np_chk_dns">DNS servers</string>
+    <string name="np_chk_dns_note">%1$d in total; check their country / provider for a DNS leak</string>
+    <string name="np_chk_timezone">Time zone (IP / browser)</string>
+    <string name="np_chk_timezone_note">The browser time zone does not match the IP</string>
+    <string name="np_chk_language">Language</string>
+    <string name="np_chk_browser">Browser / OS</string>
+    <string name="np_chk_screen">Screen, touch</string>
+    <string name="np_chk_gpu">Video card</string>
+    <string name="np_chk_bot">Automation detected</string>
+    <string name="np_chk_authenticity">Fingerprint authenticity</string>
 </resources>

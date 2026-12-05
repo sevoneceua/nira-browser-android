@@ -184,6 +184,20 @@ class BrowserApp : Application(), coil.ImageLoaderFactory {
             initializeWebExtensions()
         }
         
+        // Privacy check extension: reads the BrowserScan result for the profile start page.
+        applicationScope.launch(Dispatchers.Main) {
+            try {
+                components.engine.installBuiltInWebExtension(
+                    url = com.prirai.android.nira.privacycheck.PrivacyCheck.EXTENSION_URL,
+                    id = com.prirai.android.nira.privacycheck.PrivacyCheck.EXTENSION_ID,
+                    onSuccess = { ext -> com.prirai.android.nira.privacycheck.PrivacyCheck.attach(ext) },
+                    onError = { err -> android.util.Log.e("PrivacyCheck", "extension install FAILED", err) }
+                )
+            } catch (e: Exception) {
+                android.util.Log.e("PrivacyCheck", "extension install exception", e)
+            }
+        }
+
         // Install the FxA WebChannel extension for OOB redirect handling
         applicationScope.launch(Dispatchers.Main) {
             try {
