@@ -7,7 +7,7 @@ import mozilla.components.browser.state.action.EngineAction
 import mozilla.components.browser.state.selector.findTab
 import mozilla.components.browser.state.state.BrowserState
 import mozilla.components.lib.state.Middleware
-import mozilla.components.lib.state.MiddlewareContext
+import mozilla.components.lib.state.Store
 
 /**
  * The start page (about:homepage, the profile page) is pinned: anything the user opens from it
@@ -19,12 +19,12 @@ class StartPageLockMiddleware(
 ) : Middleware<BrowserState, BrowserAction> {
 
     override fun invoke(
-        context: MiddlewareContext<BrowserState, BrowserAction>,
+        store: Store<BrowserState, BrowserAction>,
         next: (BrowserAction) -> Unit,
         action: BrowserAction,
     ) {
         if (action is EngineAction.LoadUrlAction) {
-            val tab = context.state.findTab(action.tabId)
+            val tab = store.state.findTab(action.tabId)
             if (tab != null && !tab.content.private && tab.content.url == START_URL && action.url != START_URL) {
                 val target = action.url
                 val contextId = tab.contextId
